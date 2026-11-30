@@ -17,9 +17,11 @@ The rules live here, in one place, because two jobs need them:
   check-dir      the release job: drop every incomplete family from the folder
                  of built artifacts before anything is uploaded. Exits non-zero
                  only when nothing at all is left to publish.
-  check-release  the resolve-upstream job, on a nightly: does the release for
+  check-release  the resolve-upstream job, on a release run: does the release for
                  this tag already hold every family (and checksums.txt)? If so,
-                 the nightly has nothing to add and skips the whole build.
+                 the run has nothing to add and skips the whole build. If only
+                 every ROCm version is there, it skips the ROCm builds and their
+                 qualification, and rebuilds the rest.
 
 Keep the lists in step with the build matrices in build.yml.
 
@@ -104,8 +106,12 @@ def check_release(args, fams):
         gaps["checksums"] = ["checksums.txt"]
     for family, patterns in gaps.items():
         print(f"[{family}] not yet published: {', '.join(patterns)}")
-    write_outputs(complete="false" if gaps else "true")
+    rocm_complete = not any(family.startswith("rocm-") for family in gaps)
+    write_outputs(complete="false" if gaps else "true",
+                  rocm_complete="true" if rocm_complete else "false")
     print("The release already holds every family." if not gaps else "The release is incomplete.")
+    if gaps and rocm_complete:
+        print("Every ROCm version is already published, so no ROCm archive is built.")
 
 
 def main():

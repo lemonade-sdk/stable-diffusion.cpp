@@ -96,9 +96,12 @@ one of them is published. The records normally come from the `release` job; if
 it stopped before writing them, `publish-qualification` builds them from the
 Tier 0 and Tier 1 reports instead.
 
-A nightly whose release tag is already fully published builds nothing (see
-[`last_check`](#last_check)). It adds no rows, but it does update `last_check`,
-so "nothing changed upstream" can be told apart from "the nightly did not run".
+A release run whose release tag already holds every ROCm version builds no ROCm
+archive (see [`last_check`](#last_check)). It adds no rows, but it does update
+`last_check`, so "nothing changed upstream" can be told apart from "the nightly
+did not run". That covers a release that is complete, and one that is missing
+only non-ROCm archives (say the Metal build failed): the run then rebuilds only
+the other families.
 
 Not in the feed:
 
@@ -111,7 +114,7 @@ Not in the feed:
 
 ```jsonc
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "repo": "lemonade-sdk/stable-diffusion.cpp",
   "updated_at": "2026-11-23T14:52:10Z",       // the most recent generated_at of any row
   "last_check": {                               // what the most recent run decided
@@ -148,6 +151,7 @@ Not in the feed:
       "qualified": false,
       "version_qualified": false,
       "published": false,
+      "already_published": false,
       "overall": "fail",
       "tier0": "missing",                       // should have run, but there was no archive
       "tier1": "missing",
@@ -156,9 +160,9 @@ Not in the feed:
       "results": {
         "T0.1": "missing", "T0.2": "missing", "T0.3": "missing", "T0.4": "missing",
         "T0.5": "missing", "T0.6": "missing", "T0.7": "missing", "T0.8": "missing",
-        "T0.9": "missing", "T0.10": "missing", "T0.11": "missing", "T0.12": "not_applicable",
+        "T0.9": "missing", "T0.11": "not_applicable", "T0.12": "missing", "T0.14": "missing",
         "T1.1": "missing", "T1.2": "missing", "T1.3": "missing", "T1.4": "missing",
-        "T1.5": "missing", "T1.6": "missing"
+        "T1.6": "missing", "T1.7": "missing"
       },
       "report_url": "reports/45012345678-win-rocm-10.2.json"
     },
@@ -186,18 +190,20 @@ Not in the feed:
                                                 // release job requires, so it was never cleared to ship
       "version_qualified": false,               // its Windows counterpart has no record
       "published": false,                       // so ROCm 10.2 was withheld from master-1106-abc1234
+      "already_published": false,
       "overall": "fail",
       "tier0": "pass",
       "tier1": "pass",
-      "blocked_by": ["T0.12 missing"],
+      "blocked_by": ["T0.11 missing"],
       "blocking_tests": [],
       "results": {
         "T0.1": "pass", "T0.2": "pass", "T0.3": "pass", "T0.4": "pass",
         "T0.5": "pass", "T0.6": "pass", "T0.7": "pass", "T0.8": "pass",
-        "T0.9": "pass", "T0.10": "pass", "T0.11": "skip",
-        "T0.12": "not_applicable",              // dropped before the final-archive check
+        "T0.9": "pass",
+        "T0.11": "not_applicable",              // dropped before the final-archive check
+        "T0.12": "pass", "T0.14": "skip",
         "T1.1": "pass", "T1.2": "pass", "T1.3": "pass", "T1.4": "pass",
-        "T1.5": "pass", "T1.6": "pass"
+        "T1.6": "pass", "T1.7": "pass"
       },
       "report_url": "reports/45012345678-ubuntu-rocm-10.2.json"
     },
@@ -223,9 +229,10 @@ Not in the feed:
       "build_result": "pass",                   // pass | fail | cancelled | skipped | unknown
       "tests": { "passed": 15, "failed": 0, "warned": 0, "skipped": 3, "missing": 0, "not_applicable": 0, "total": 18 },
       "qualified": true,                        // passed every gating check required of it: Tier 0,
-                                                // Tier 1 and T0.12. Not whether it shipped.
+                                                // Tier 1 and T0.11. Not whether it shipped.
       "version_qualified": true,                // both archives of ROCm 10.1 exist and qualified
       "published": true,                        // this run attached it to the release
+      "already_published": false,               // true: an earlier run had already attached it
       "overall": "pass",                        // pass | warn | fail; fail exactly when qualified is false
       "tier0": "pass",                          // pass | warn | fail | missing
       "tier1": "pass",                          // pass | warn | fail | missing
@@ -234,9 +241,9 @@ Not in the feed:
       "results": {
         "T0.1": "pass", "T0.2": "pass", "T0.3": "pass", "T0.4": "skip",
         "T0.5": "pass", "T0.6": "skip", "T0.7": "skip", "T0.8": "pass",
-        "T0.9": "pass", "T0.10": "pass", "T0.11": "pass", "T0.12": "pass",
+        "T0.9": "pass", "T0.11": "pass", "T0.12": "pass", "T0.14": "pass",
         "T1.1": "pass", "T1.2": "pass", "T1.3": "pass", "T1.4": "pass",
-        "T1.5": "pass", "T1.6": "pass"
+        "T1.6": "pass", "T1.7": "pass"
       },
       "report_url": "reports/44999999999-win-rocm-10.1.json"
     }
@@ -246,22 +253,23 @@ Not in the feed:
 
 ### Field notes
 
-- **`results`** has one entry per test: T0.1–T0.12 and T1.1–T1.6, as listed in
+- **`results`** has one entry per test: T0.1–T0.9, T0.11, T0.12, T0.14, T1.1–T1.4,
+  T1.6 and T1.7, as listed in
   [README.md](README.md). A test id added to the suite later appears here as
   soon as it runs, so the failure-frequency and heatmap views can be built from
   `index.json` alone. A retired test stops appearing in new rows and keeps its
   value in older ones; its id is never reused. The values:
   - `pass`: the check ran and passed.
   - `fail`: the check ran and found a problem. It blocks the archive only if
-    the test is gating; T1.5 never blocks.
+    the test is gating; T1.4 never blocks.
   - `warn`: the check ran and found something worth recording that does not
     block, e.g. upstream test programs shipped in the archive (T0.1).
   - `skip`: the check ran but could not apply, e.g. T0.4, T0.6 and T0.7 on
-    Windows, and T0.11 on Linux, which bundles no ROCm.
+    Windows, and T0.14 on Linux, which bundles no ROCm.
   - `missing`: the check should have run for this archive and did not. It
     blocks the archive (see `qualified`).
   - `not_applicable`: the check was never going to run for this archive.
-    T0.12 checks the final archive inside the release job, and only runs on
+    T0.11 checks the final archive inside the release job, and only runs on
     archives still in the release at that point. An archive dropped before
     then — because the other archive of its ROCm version was missing — or
     never built has it `not_applicable`.
@@ -270,7 +278,7 @@ Not in the feed:
   always holds. Use `qualified`, not the counts, to decide pass or fail.
 - **`qualified`** is the verdict for this one archive: Tier 0 ran and no gating
   Tier 0 check failed, Tier 1 ran and no gating Tier 1 check failed, and the
-  release job's final-archive check (T0.12) passed. A `warn` does not block,
+  release job's final-archive check (T0.11) passed. A `warn` does not block,
   and non-gating tests never affect it. It does not say whether the archive
   shipped (`published`).
 - **`version_qualified`** is `true` when both archives of this ROCm version —
@@ -280,10 +288,13 @@ Not in the feed:
   recorded no decision.
 - **`published`** says whether this run attached this archive to the release
   `tag`. It can be `false` even when `version_qualified` is `true`: an upload
-  can fail, and a nightly filling the gaps of an incomplete release never
-  replaces an archive that release already holds, so it reports `false` for
-  those. `published` describes what this run shipped, not what the release
-  holds today.
+  can fail, and a run filling the gaps of an incomplete release never replaces
+  an archive that release already holds. `published` describes what this run
+  shipped, not what the release holds today.
+- **`already_published`** is `true` when this run did not upload its archive
+  because an earlier run had already attached an archive of the same name to
+  the release `tag`; `published` is then `false`. The release holds the earlier
+  run's bytes, which that run's own row (with `published: true`) describes.
 - **`overall`** is `fail` exactly when `qualified` is `false`. Otherwise it is
   the worst result of the gating tests that ran: `warn` if any of them warned,
   else `pass`.
@@ -310,7 +321,7 @@ Not in the feed:
   - `tier0 missing`: no Tier 0 report;
   - `tier1=fail`: a gating Tier 1 check failed;
   - `tier1 missing`: no Tier 1 report, e.g. the GPU runner was offline;
-  - `T0.12 missing`: the release job's final-archive check did not run on it;
+  - `T0.11 missing`: the release job's final-archive check did not run on it;
   - on placeholder rows only: `build failed`, `build cancelled`, `build skipped`
     or `no report`.
 - **`blocking_tests`** lists the gating tests that failed; empty when none did.
@@ -319,7 +330,7 @@ Not in the feed:
   names of any that are missing.
 - **`gfx_target`** is the gfx target Tier 1 ran on, and `null` when Tier 1 did
   not run. **`hardware_validated`** is `true` only when Tier 1 confirmed the GPU
-  it ran on is that target (T1.3). Every other target in `gfx.requested` was
+  it ran on is that target (T1.7). Every other target in `gfx.requested` was
   only checked for presence, never run. Don't present those as tested.
 - **`report_url`** is relative to the base URL; it holds every check's
   `status`, `gating`, `error` and `details`.
@@ -330,11 +341,12 @@ An archive with no record at all gets a placeholder row. This happens when its
 build failed, so there was nothing to check, or when no check reported on it.
 In a placeholder row:
 
-- every test is `missing` except T0.12, which is `not_applicable` (or
+- every test is `missing` except T0.11, which is `not_applicable` (or
   `missing` in the rare case the archive reached the release job's final-archive
   check but the check itself could not run, e.g. its metadata was lost);
   `tier0` and `tier1` are `missing`; `qualified`, `version_qualified` and
-  `published` are `false`; and `overall` is `fail`;
+  `published` are `false`; `already_published` is `true` only when an earlier
+  run had already put that archive in the release; and `overall` is `fail`;
 - `blocked_by` follows `build_result`: `build failed`, `build cancelled`,
   `build skipped`, or `no report` when the build passed or its result is
   `unknown`;
@@ -347,16 +359,16 @@ The first row of the [`index.json`](#example-indexjson) example is a placeholder
 
 ### `last_check`
 
-A top-level object, not a row: what the most recent nightly or release run
-decided.
+A top-level object, written before `builds`, not a row: what the most recent
+release run decided.
 
-- **`status`** is `built` when the run built and qualified archives (its rows
-  are in `builds`), and `unchanged` when a nightly found the release for its tag
-  already holding every backend family and built nothing. The tag only changes
-  when upstream stable-diffusion.cpp or this repository changes, so a run of
-  `unchanged` nights means nothing new has landed upstream.
+- **`status`** is `built` when the run built and qualified ROCm archives (its
+  rows are in `builds`), and `unchanged` when a release run found the release
+  for its tag already holding every ROCm version and built no ROCm archive. The
+  tag only changes when upstream stable-diffusion.cpp or this repository
+  changes, so a run of `unchanged` nights means nothing new has landed upstream.
 - **`tag`** and **`upstream_sha`** are what that run resolved — for an
-  `unchanged` night, the release that was already complete.
+  `unchanged` run, the release that already held every ROCm version.
 - **`run_id`**, **`run_attempt`**, **`run_url`**, **`event`** identify the run;
   **`checked_at`** is when it published.
 
@@ -411,28 +423,35 @@ means the same as there, except:
 
 | Field | this repository | lemonade-sdk/llama.cpp | lemonade-sdk/llamacpp-rocm |
 |---|---|---|---|
-| `schema_version` | `2` | `2` | `1` (same row shape) |
+| `schema_version` | `3` (same row shape as `2`) | `2` | `1` (same row shape) |
 | `build_id` | `<run_id>-<os>-rocm-<rocm_version>` | same | `<run_id>-<os>-rocm-<gfx_family>` |
 | rows per run | 6 | 8 | 20 |
 | `tag` | `master-<count>-<fork commit>`; set on every row | llama.cpp build number; set on every row | its own release tag; `null` unless `published` |
 | `artifact` | the release asset name (`sd-master-<fork commit>-…`) | the release name | the untagged CI name unless `published` |
 | `os` | `win` \| `ubuntu` | `win` \| `ubuntu` | `windows` \| `ubuntu` |
 | `rocm_version` | `10.0` \| `10.1` \| `10.2` | `7.14` \| `10.0` \| `10.1` \| `10.2` | full nightly, e.g. `10.3.0a20261102` |
-| `results` keys | T0.1–T0.12, T1.1–T1.6 — this repository's own ids | T0.1–T0.8, T0.11, T0.12, T1.1–T1.5 | T0.1–T0.3, T0.5–T0.9, T0.11, T0.13, T1.1–T1.6 |
+| `results` keys | T0.1–T0.9, T0.11, T0.12, T0.14, T1.1–T1.4, T1.6, T1.7 | T0.1–T0.8, T0.11, T0.12, T1.1–T1.5 | T0.1–T0.3, T0.5–T0.9, T0.11, T0.13, T1.1–T1.6 |
 | missing Tier 1 | blocks (`tier1 missing`) | does not block | blocks |
-| final-archive check | T0.12; missing blocks | T0.11; missing does not block | T0.11; missing blocks |
-| `hardware_validated` | `true` only when T1.3 confirmed the GPU | `true` whenever Tier 1 ran | `true` whenever Tier 1 ran |
+| final-archive check | T0.11; missing blocks | T0.11; missing does not block | T0.11; missing blocks |
+| `hardware_validated` | `true` only when T1.7 confirmed the GPU | `true` whenever Tier 1 ran | `true` whenever Tier 1 ran |
 | `last_check` | yes | — | — |
+| `already_published` | yes | — | — |
 | placeholder `gfx` | all zero | all zero | requested targets, all in `missing` |
 
-Test ids are per repository: the same id names different checks in different
-feeds (T0.11 is the final-archive check in llama.cpp and the bundled HIP runtime
-check here). Compare checks across repositories by name, not by id.
+Test ids are shared: an id means the same check in every one of these feeds
+that runs it, and is never reused for a different check. Each feed runs only
+some of the ids. T0.10 is retired (older llama.cpp rows still carry it), T0.13
+is llamacpp-rocm's only, and T0.14 (bundled HIP runtime matches ROCm) and T1.7
+(GPU target detected) are this repository's own.
 
 ## Versioning and growth
 
-Bump `schema_version` on any breaking change to `index.json` or the row shape.
-Adding a field is not breaking (`last_check` was added without a bump). The
+Bump `schema_version` on any breaking change to `index.json` or the row shape,
+or when an existing value changes meaning. Version 3 replaced version 2 because
+the checks were renumbered to the shared ids, so the same `results` key meant a
+different check; the first version 3 publish started a fresh feed, and the
+version 2 rows stay in the branch's git history. Adding a field is not breaking
+(`last_check` and `already_published` were added without a bump). The
 dashboard should read `schema_version` and show a notice, rather than break, on
 a version it does not know.
 
@@ -441,7 +460,7 @@ separate number. It versions the record written by `aggregate.py` (`report.py`
 sets it), not `index.json`, so the two do not have to match and change
 independently.
 
-`index.json` grows by six rows per run that builds, and by nothing on a night
-when upstream did not change. That is comfortable to poll for a long time,
+`index.json` grows by six rows per run that builds ROCm archives, and by nothing
+on a run whose release already held every ROCm version. That is comfortable to poll for a long time,
 especially compressed. If it ever is not, older rows will move into per-month
 files under a new `schema_version`.

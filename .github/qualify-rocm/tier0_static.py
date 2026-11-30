@@ -43,18 +43,20 @@ Checks:
                                       all still accepted (needs --run-binaries).
   T0.9  upstream provenance        -- sd-server reports the upstream commit this
                                       run pinned (needs --run-binaries).
-  T0.10 ROCm dependency resolution -- the ROCm libraries this archive needs
+  T0.12 ROCm dependency resolution -- the ROCm libraries this archive needs
                                       exist in the ROCm a user will install
                                       (needs --rocm-dirs).
-  T0.11 bundled HIP runtime        -- the HIP runtime shipped in the archive is
+  T0.14 bundled HIP runtime        -- the HIP runtime shipped in the archive is
                                       byte-identical to that ROCm version's own
                                       copy (needs --rocm-dirs).
 
-T0.12 (final archive integrity) is emitted separately by check_final.py, which
+T0.11 (final archive integrity) is emitted separately by check_final.py, which
 runs in the release job on the exact files about to be uploaded.
 
-Test ids are this repository's own: they do not share meanings with lemonade-sdk/llama.cpp's,
-and an id is never reused for a different check.
+Test ids are shared with lemonade-sdk/llama.cpp and lemonade-sdk/llamacpp-rocm: an id
+means the same check in every repository that runs it, and is never reused for a
+different check. This repository does not run T0.10 (retired in llama.cpp) or T0.13
+(llamacpp-rocm only); T0.14 is this repository's own.
 
 Usage:
     python3 tier0_static.py --meta meta/qualify-meta-win-rocm-10.1.json \
@@ -133,7 +135,7 @@ BASE_DLLS_WIN = ("kernel32", "user32", "gdi32", "advapi32", "ws2_32", "shell32",
 
 # ROCm libraries. Apart from the bundled HIP runtime these are deliberately NOT
 # in the archive: the user installs ROCm, and stable-diffusion.cpp loads it from
-# there at run time. T0.5 records which ones an archive needs; T0.10 confirms
+# there at run time. T0.5 records which ones an archive needs; T0.12 confirms
 # they exist in the ROCm that will actually be installed. hipBLASLt is named
 # libhipblaslt.dll on Windows, hence both spellings.
 ROCM_LIB_PREFIXES = (
@@ -558,7 +560,7 @@ def _rocm_files(rocm_dirs):
 
 
 def check_rocm_dependencies(root, os_name, rocm_dirs):
-    """T0.10: the ROCm libraries this archive needs will actually be there.
+    """T0.12: the ROCm libraries this archive needs will actually be there.
 
     The archive says "I need hipblas.dll", and whether that is true depends
     entirely on what the user installed -- something the build machine can tell
@@ -597,7 +599,7 @@ def check_rocm_dependencies(root, os_name, rocm_dirs):
 
 
 def check_bundled_runtime(root, os_name, rocm_dirs):
-    """T0.11: the HIP runtime shipped in the archive matches its ROCm version.
+    """T0.14: the HIP runtime shipped in the archive matches its ROCm version.
 
     The Windows zip carries amdhip64_7.dll, amd_comgr.dll and rocm_kpack.dll, and
     Windows loads those ahead of anything on PATH. A copy from another ROCm
@@ -634,7 +636,7 @@ def check_bundled_runtime(root, os_name, rocm_dirs):
     return (report.STATUS_PASS, None, details)
 
 
-# Every check this script runs, in order. T0.12 comes from check_final.py.
+# Every check this script runs, in order. T0.11 comes from check_final.py.
 TIER0_CHECKS = [
     ("T0.1", "archive contents"),
     ("T0.2", "HIP code present"),
@@ -645,8 +647,8 @@ TIER0_CHECKS = [
     ("T0.7", "library search path"),
     ("T0.8", "sd-server flag surface"),
     ("T0.9", "upstream provenance"),
-    ("T0.10", "ROCm dependency resolution"),
-    ("T0.11", "bundled HIP runtime matches ROCm"),
+    ("T0.12", "ROCm dependency resolution"),
+    ("T0.14", "bundled HIP runtime matches ROCm"),
 ]
 
 
@@ -718,8 +720,8 @@ def main():
                 "T0.7": lambda: check_rpath(root, args.os_name),
                 "T0.8": lambda: check_server_flags(help_run),
                 "T0.9": lambda: check_provenance(help_run, args.upstream_sha),
-                "T0.10": lambda: check_rocm_dependencies(root, args.os_name, rocm_dirs),
-                "T0.11": lambda: check_bundled_runtime(root, args.os_name, rocm_dirs),
+                "T0.12": lambda: check_rocm_dependencies(root, args.os_name, rocm_dirs),
+                "T0.14": lambda: check_bundled_runtime(root, args.os_name, rocm_dirs),
             }
             for test_id, name in TIER0_CHECKS:
                 tier.run(test_id, name, checks[test_id])

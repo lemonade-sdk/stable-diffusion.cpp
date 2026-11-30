@@ -39,6 +39,8 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       short: ${{ steps.resolve.outputs.short }}
       skip: ${{ steps.published.outputs.complete == 'true' }}
+      # Every ROCm version is already in the release: build and qualify no ROCm archive.
+      rocm_skip: ${{ steps.published.outputs.rocm_complete == 'true' }}
     steps:
       - name: Clone
         uses: actions/checkout@v6
@@ -63,12 +65,13 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Pinning this run to upstream $sha ($tag)"
 
-      # The tag only changes when upstream or this fork changes, so a nightly on unchanged
+      # The tag only changes when upstream or this fork changes, so a release run on unchanged
       # sources would rebuild a release that already exists. Skip it when that release
-      # already holds every family; rebuild to fill the gaps when it does not.
+      # already holds every family; rebuild to fill the gaps when it does not. A run that
+      # does not release (a PR, or a manual run without create_release) always builds.
       - name: Check whether this tag is already fully published
         id: published
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event.inputs.create_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.resolve.outputs.tag }}
@@ -81,6 +84,7 @@ jobs:
           else
             echo "No complete release $TAG yet; building it."
             echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "rocm_complete=false" >> "$GITHUB_OUTPUT"
           fi
 
   ubuntu-latest-cmake:
@@ -683,7 +687,7 @@ jobs:
 
   windows-latest-rocm:
     needs: resolve-upstream
-    if: needs.resolve-upstream.outputs.skip != 'true'
+    if: needs.resolve-upstream.outputs.rocm_skip != 'true'
     runs-on: windows-2022
 
     strategy:
@@ -823,7 +827,7 @@ jobs:
           7z a sd-${{ env.BRANCH_NAME }}-${{ needs.resolve-upstream.outputs.short }}-bin-win-rocm-${{ matrix.ROCM_VERSION }}-x64.zip .\build\bin\*
 
       # The qualify jobs audit the archive against this job's own gpu_targets, and the
-      # release job proves with the SHA-256 that it uploads the archive they tested (T0.12).
+      # release job proves with the SHA-256 that it uploads the archive they tested (T0.11).
       - name: Record qualification metadata
         run: |
           $archive = 'sd-${{ env.BRANCH_NAME }}-${{ needs.resolve-upstream.outputs.short }}-bin-win-rocm-${{ matrix.ROCM_VERSION }}-x64.zip'
@@ -860,7 +864,7 @@ jobs:
 
   ubuntu-latest-rocm:
     needs: resolve-upstream
-    if: needs.resolve-upstream.outputs.skip != 'true'
+    if: needs.resolve-upstream.outputs.rocm_skip != 'true'
     runs-on: ubuntu-24.04
 
     env:
@@ -1138,7 +1142,7 @@ jobs:
   # ---------------------------------------------------------------------------
   qualify-tier0:
     # !cancelled(): a failed build leaves nothing to audit, and the release job reports that gap.
-    if: ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.skip != 'true' }}
+    if: ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.rocm_skip != 'true' }}
     needs:
       - resolve-upstream
       - ubuntu-latest-rocm
@@ -1147,7 +1151,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each leg runs on the archive's own OS: T0.8-T0.11 run sd-server and install a user's ROCm.
+        # Each leg runs on the archive's own OS: T0.8, T0.9, T0.12 and T0.14 run sd-server and install a user's ROCm.
         os: [ubuntu, win]
         rocm: ["10.0", "10.1", "10.2"]
         include:
@@ -1189,7 +1193,7 @@ jobs:
           name: ${{ steps.archive.outputs.name }}
           path: ./artifact
 
-      # T0.8-T0.11 need the ROCm a user installs; this must not fail quietly or they would only skip.
+      # T0.8, T0.9, T0.12 and T0.14 need the ROCm a user installs; this must not fail quietly or they would only skip.
       - name: Install a user-style ROCm runtime
         run: >-
           python .github/qualify-rocm/install_rocm.py
@@ -1216,7 +1220,7 @@ jobs:
   qualify-tier1:
     # Runs on every event except a pull request from a fork, which must not reach the self-hosted GPU runners.
     if: >-
-      ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.skip != 'true' &&
+      ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.rocm_skip != 'true' &&
           (github.event_name != 'pull_request' ||
            github.event.pull_request.head.repo.full_name == github.repository) }}
     needs:
@@ -1373,14 +1377,18 @@ jobs:
       - qualify-tier0
       - qualify-tier1
 
-    # For publish-qualification: the ROCm archives T0.12 ran on, and the ones this run uploaded.
+    # For publish-qualification: the ROCm archives T0.11 ran on, the ones this run uploaded,
+    # and the ones an earlier run had already put in the release.
     outputs:
       final_checked: ${{ steps.final.outputs.archives }}
       published_rocm: ${{ steps.upload_release.outputs.rocm }}
+      preexisting_rocm: ${{ steps.upload_release.outputs.preexisting_rocm }}
 
     env:
       TAG: ${{ needs.resolve-upstream.outputs.tag }}
       SHORT: ${{ needs.resolve-upstream.outputs.short }}
+      # Every ROCm version is already in the release, so this run built no ROCm archive.
+      ROCM_SKIP: ${{ needs.resolve-upstream.outputs.rocm_skip }}
 
     steps:
       - name: Clone
@@ -1409,11 +1417,14 @@ jobs:
       # its own family, so a gap in one version never withholds another.
       - name: Check release artifacts
         id: check_artifacts
-        run: >-
-          python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-dir
-          --dir artifact --branch "$BRANCH_NAME" --short "$SHORT" --rocm-versions "$ROCM_VERSIONS"
+        run: |
+          versions="$ROCM_VERSIONS"
+          if [ "$ROCM_SKIP" = "true" ]; then versions=""; fi
+          python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-dir \
+            --dir artifact --branch "$BRANCH_NAME" --short "$SHORT" --rocm-versions "$versions"
 
       - name: Download qualification fragments
+        if: env.ROCM_SKIP != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: qualify-fragments-*
@@ -1421,15 +1432,17 @@ jobs:
           merge-multiple: true
 
       - name: Download qualification metadata
+        if: env.ROCM_SKIP != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: qualify-meta-*
           path: ./meta
           merge-multiple: true
 
-      # T0.12: the exact files about to be uploaded are the ones Tier 0 and Tier 1 tested.
+      # T0.11: the exact files about to be uploaded are the ones Tier 0 and Tier 1 tested.
       - name: Final-archive checks
         id: final
+        if: env.ROCM_SKIP != 'true'
         run: |
           shopt -s nullglob
           mkdir -p fragments
@@ -1444,13 +1457,13 @@ jobs:
             python3 lemonade-ci/.github/qualify-rocm/check_final.py \
               --archive "$archive" --meta "meta/qualify-meta-$os-rocm-$ver.json" \
               --output "fragments/tier0-final-$os-rocm-$ver.json" \
-              || echo "::error::check_final.py crashed on $base, so T0.12 will show as missing"
+              || echo "::error::check_final.py crashed on $base, so T0.11 will show as missing"
           done
           echo "archives=$checked" >> "$GITHUB_OUTPUT"
 
-      # So publish-qualification can still see T0.12 if this job stops before writing records.
+      # So publish-qualification can still see T0.11 if this job stops before writing records.
       - name: Upload final-archive reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.ROCM_SKIP != 'true' }}
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -1460,6 +1473,7 @@ jobs:
 
       - name: Qualify ROCm release artifacts
         id: qualify
+        if: env.ROCM_SKIP != 'true'
         continue-on-error: true
         run: |
           mkdir -p qualification
@@ -1475,7 +1489,7 @@ jobs:
 
       # Uploaded straight away so a later failure in this job cannot keep them out of the feed.
       - name: Upload qualification records
-        if: always()
+        if: ${{ always() && env.ROCM_SKIP != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: qualification-records
@@ -1484,6 +1498,7 @@ jobs:
 
       - name: Drop unqualified ROCm versions
         id: rocm_gate
+        if: env.ROCM_SKIP != 'true'
         env:
           PROMOTE: ${{ steps.qualify.outputs.promote_rocm }}
           BLOCKED: ${{ steps.qualify.outputs.blocked_rocm_versions }}
@@ -1513,6 +1528,7 @@ jobs:
           echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
 
       - name: Stage qualification records as release assets
+        if: env.ROCM_SKIP != 'true'
         run: |
           shopt -s nullglob
           for record in qualification/qualification-sd-*.json; do
@@ -1608,6 +1624,8 @@ jobs:
               if (a.state === 'uploaded') published.set(a.name, a);
               else await remove(a, `incomplete (${a.state})`);
             }
+            // The feed marks this run's rebuild of these as already published by an earlier run.
+            core.setOutput('preexisting_rocm', [...published.keys()].filter((n) => /-rocm-.*\.zip$/.test(n)).join(' '));
 
             const files = fs.readdirSync('./artifact');
             const archives = files.filter((f) => f.endsWith('.zip') || f.endsWith('.tar.xz'));
@@ -1682,19 +1700,20 @@ jobs:
           exit 1
 
       - name: Fail if ROCm qualification did not pass
-        if: steps.rocm_gate.outputs.dropped != '0'
+        if: env.ROCM_SKIP != 'true' && steps.rocm_gate.outputs.dropped != '0'
         run: |
           echo "::error::ROCm ${{ steps.rocm_gate.outputs.blocked }} did not qualify — ${{ steps.rocm_gate.outputs.dropped }} archive(s) were withheld. Every other ROCm version and backend was published normally. The attached qualification-*.json records list each failing check."
           exit 1
 
   # Publishes every run's ROCm qualification records, passing or failing, to the
   # qualification-data branch the ROCm readiness dashboard reads (format: .github/qualify-rocm/FEED.md).
-  # A nightly skipped because its release was already complete records only that it
-  # checked and found nothing new (index.json "last_check"). The branch is created on the first publish.
+  # A release run that built no ROCm archive, because every ROCm version was already in the
+  # release, records only that it checked and found nothing new (index.json "last_check").
+  # The branch is created on the first publish.
   publish-qualification:
     if: >-
       ${{ !cancelled() && needs.resolve-upstream.result == 'success' &&
-          (needs.resolve-upstream.outputs.skip == 'true' ||
+          (needs.resolve-upstream.outputs.rocm_skip == 'true' ||
            needs.release.result == 'success' || needs.release.result == 'failure') }}
     needs:
       - resolve-upstream
@@ -1713,7 +1732,7 @@ jobs:
           path: lemonade-ci
 
       - name: Download qualification records
-        if: needs.resolve-upstream.outputs.skip != 'true'
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -1721,7 +1740,7 @@ jobs:
           path: ./records
 
       - name: Download qualification fragments
-        if: needs.resolve-upstream.outputs.skip != 'true'
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -1731,7 +1750,7 @@ jobs:
 
       # If the release job stopped before writing records, build them from the tier reports.
       - name: Collect qualification records
-        if: needs.resolve-upstream.outputs.skip != 'true'
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         env:
           TAG: ${{ needs.resolve-upstream.outputs.tag }}
         run: |
@@ -1754,7 +1773,7 @@ jobs:
             --require-final
 
       - name: Read build job results
-        if: needs.resolve-upstream.outputs.skip != 'true'
+        if: needs.resolve-upstream.outputs.rocm_skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1779,7 +1798,8 @@ jobs:
           UPSTREAM_SHA: ${{ needs.resolve-upstream.outputs.sha }}
           PUBLISHED_ROCM: ${{ needs.release.outputs.published_rocm }}
           FINAL_CHECKED: ${{ needs.release.outputs.final_checked }}
-          UNCHANGED: ${{ needs.resolve-upstream.outputs.skip }}
+          PREEXISTING_ROCM: ${{ needs.release.outputs.preexisting_rocm }}
+          UNCHANGED: ${{ needs.resolve-upstream.outputs.rocm_skip }}
         run: |
           set -euo pipefail
           git config --global user.name "github-actions[bot]"
@@ -1818,6 +1838,7 @@ jobs:
                 --upstream-sha "$UPSTREAM_SHA" \
                 --jobs-file jobs.jsonl \
                 --published-artifacts "$PUBLISHED_ROCM" \
+                --already-published "$PREEXISTING_ROCM" \
                 --final-checked "$FINAL_CHECKED"
             fi
             cp lemonade-ci/.github/qualify-rocm/FEED.md data/qualification/SCHEMA.md

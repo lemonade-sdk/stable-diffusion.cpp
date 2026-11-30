@@ -22,18 +22,21 @@ Checks:
                                     ROCm device with none left on the CPU, and
                                     compute buffers were allocated in VRAM on a
                                     ROCm device.
-  T1.3  GPU target detected      -- GATING. The device sd-server found is the
-                                    gfx target this runner is meant to validate.
-                                    This is what makes `hardware_validated` true.
-  T1.4  image well-formed        -- GATING. A PNG of the requested size that
+  T1.3  image well-formed        -- GATING. A PNG of the requested size that
                                     decodes and is not blank.
-  T1.5  deterministic output     -- NON-gating. The same request again gives
+  T1.4  deterministic output     -- NON-gating. The same request again gives
                                     identical bytes. See check_determinism().
   T1.6  ROCm loaded from the expected places -- GATING. The running server
                                     loaded the bundled HIP runtime from the
                                     archive and every other ROCm library from
                                     the user's ROCm install -- nothing from a
                                     stale display-driver copy in System32.
+  T1.7  GPU target detected      -- GATING. The device sd-server found is the
+                                    gfx target this runner is meant to validate.
+                                    This is what makes `hardware_validated` true.
+
+The ids are shared with lemonade-sdk/llama.cpp and lemonade-sdk/llamacpp-rocm (see
+tier0_static.py). T1.5 (llama.cpp's reasoning pass) has no counterpart here.
 
 Usage:
     python3 tier1_gpu.py --meta qualify-meta-win-rocm-10.1.json \
@@ -659,7 +662,7 @@ def check_gpu_did_work(server):
 
 
 def check_gpu_target(server, gfx_target):
-    """T1.3: the device sd-server found is the gfx target this runner validates.
+    """T1.7: the device sd-server found is the gfx target this runner validates.
 
     `gfx_target` comes from the workflow's Tier 1 leg, so adding a runner with
     another GPU is one more matrix leg, not a change here. Only when this passes
@@ -678,7 +681,7 @@ def check_gpu_target(server, gfx_target):
 
 
 def check_image(state):
-    """T1.4: the image is a real picture of the requested size.
+    """T1.3: the image is a real picture of the requested size.
 
     A PNG of exactly WIDTHxHEIGHT that decodes completely, and is not flat: a
     GPU kernel that produces NaNs typically yields an all-black or uniform image
@@ -705,7 +708,7 @@ def check_image(state):
 
 
 def check_determinism(base, state):
-    """T1.5: the same request with the same seed gives identical bytes.
+    """T1.4: the same request with the same seed gives identical bytes.
 
     Non-gating, and worth being honest about why. On a GPU thousands of threads
     add numbers in whatever order they happen to finish, so results can differ
@@ -775,10 +778,10 @@ def check_loaded_from_expected(server, root, rocm_dirs):
 
 CHECKS_AFTER_BOOT = [
     ("T1.2", "GPU really did the work", True),
-    ("T1.3", "GPU target detected", True),
-    ("T1.4", "image well-formed", True),
-    ("T1.5", "deterministic output", False),
+    ("T1.3", "image well-formed", True),
+    ("T1.4", "deterministic output", False),
     ("T1.6", "ROCm loaded from the expected places", True),
+    ("T1.7", "GPU target detected", True),
 ]
 
 
@@ -894,22 +897,22 @@ def main():
                          details={"port": args.port, "args": SERVER_ARGS, "model": MODEL_FILE})
                 try:
                     state["png"], state["seconds"] = generate(base)
-                except Exception as exc:  # noqa: BLE001 - recorded by T1.4
+                except Exception as exc:  # noqa: BLE001 - recorded by T1.3
                     state["error"] = f"image request failed: {type(exc).__name__}: {exc}"
                 if not server.running():
                     state = {"error": f"{server.exit_text()} while generating the image"}
                 tier.run("T1.2", "GPU really did the work", lambda: check_gpu_did_work(server))
-                tier.run("T1.3", "GPU target detected",
+                tier.run("T1.7", "GPU target detected",
                          lambda: check_gpu_target(server, args.gfx_target))
-                tier.run("T1.4", "image well-formed", lambda: check_image(state))
-                tier.run("T1.5", "deterministic output",
+                tier.run("T1.3", "image well-formed", lambda: check_image(state))
+                tier.run("T1.4", "deterministic output",
                          lambda: check_determinism(base, state), gating=False)
                 tier.run("T1.6", "ROCm loaded from the expected places",
                          lambda: check_loaded_from_expected(server, root, rocm_dirs))
     finally:
         server.stop()
 
-    meta["hardware_validated"] = tier.status_of("T1.3") == report.STATUS_PASS
+    meta["hardware_validated"] = tier.status_of("T1.7") == report.STATUS_PASS
     tier.write(args.output)
     tier.print_summary()
     print(f"\nWrote {args.output}")

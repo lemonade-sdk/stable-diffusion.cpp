@@ -5,7 +5,7 @@ Final-archive check on the exact bytes about to be uploaded. No GPU required.
 Runs inside the release job, after the family completeness check, which is the
 only place this question can be answered:
 
-  T0.12  final archive integrity -- the final archive opens, reads back intact
+  T0.11  final archive integrity -- the final archive opens, reads back intact
          (every entry's CRC-32 is checked), still contains sd-server and the
          file holding the GPU code, and is the archive the build job produced
          and the qualify jobs tested: its SHA-256 must match the one the build
@@ -16,7 +16,7 @@ download the build job's artifact by name; the release job downloads it again
 and uploads it under the same name, never repacking or merging anything into
 it. If any step in between ever changed the bytes -- a re-pack, a merge, a
 corrupted transfer -- the SHA-256 would no longer match and the archive's ROCm
-version would be withheld. (lemonade-sdk/llama.cpp calls the same check T0.11,
+version would be withheld. (lemonade-sdk/llama.cpp runs the same check, also T0.11,
 in check_post_merge.py.)
 
 The file is opened inside the check, so an archive that cannot be read is
@@ -71,7 +71,7 @@ def check_integrity(path, os_name, expected_sha):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Final release-archive check (T0.12)")
+    parser = argparse.ArgumentParser(description="Final release-archive check (T0.11)")
     parser.add_argument("--archive", required=True)
     parser.add_argument("--meta", required=True)
     parser.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID"))
@@ -85,7 +85,7 @@ def main():
         artifact=os.path.basename(args.archive), os_name=info["os"],
         rocm_version=info["rocm_version"], sdcpp_tag=info.get("tag"),
         upstream_sha=info.get("upstream_sha"), run_id=args.run_id, run_attempt=args.run_attempt))
-    tier.run("T0.12", "final archive integrity",
+    tier.run("T0.11", "final archive integrity",
              lambda: check_integrity(args.archive, info["os"], info.get("sha256")))
     tier.write(args.output)
     tier.print_summary()

@@ -18,12 +18,12 @@ as publishable either.
 
 Within one archive, both tiers must have reported and neither may have failed:
   - the static checks (Tier 0) must be present and must pass. The release
-    job's own final-archive check (T0.12) is filed under Tier 0 too, but on its
+    job's own final-archive check (T0.11) is filed under Tier 0 too, but on its
     own it does not count as Tier 0 having reported: the Tier 0 job must have.
   - the GPU checks (Tier 1) must be present and must pass. Unlike
     lemonade-sdk/llama.cpp, a missing Tier 1 blocks: an offline GPU runner
     withholds the ROCm version rather than shipping it untested.
-  - with --require-final, the final-archive check (T0.12) must be present too,
+  - with --require-final, the final-archive check (T0.11) must be present too,
     so an archive whose bytes were never compared with the tested ones cannot
     ship.
 Each build covers 20 or more gfx targets and only one of them has test
@@ -98,7 +98,7 @@ def published_name(tag, os_name, rocm_version):
 def tier_reported(record, tier):
     """Whether a tier's own job reported on this archive.
 
-    The release job's final-archive check (T0.12) is filed under tier0 too, so a
+    The release job's final-archive check (T0.11) is filed under tier0 too, so a
     tier0 bucket holding nothing else means the Tier 0 job itself never ran.
     The gate, the job summary and the feed all use this one rule.
     """
@@ -106,7 +106,7 @@ def tier_reported(record, tier):
     if not bucket:
         return False
     if tier == "tier0":
-        return bool({t.get("id") for t in bucket.get("tests", [])} - {"T0.12"})
+        return bool({t.get("id") for t in bucket.get("tests", [])} - {"T0.11"})
     return True
 
 
@@ -122,8 +122,8 @@ def decide(record, require_final=False):
         elif tiers[tier]["status"] == report.STATUS_FAIL:
             reasons.append(f"{tier}=fail")
 
-    if require_final and "T0.12" not in tier0_ids:
-        reasons.append("T0.12 missing")
+    if require_final and "T0.11" not in tier0_ids:
+        reasons.append("T0.11 missing")
 
     return not reasons, reasons
 
@@ -213,7 +213,7 @@ def main():
     parser.add_argument("--rocm-versions", default=None,
                         help="the ROCm versions this run builds, e.g. 10.0,10.1,10.2")
     parser.add_argument("--require-final", action="store_true",
-                        help="block an archive the release job's final-archive check (T0.12) did not run on")
+                        help="block an archive the release job's final-archive check (T0.11) did not run on")
     parser.add_argument("--fail-on-no-promote", action="store_true")
     args = parser.parse_args()
 

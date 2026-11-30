@@ -26,7 +26,8 @@ import sys
 import time
 import traceback
 
-SCHEMA_VERSION = 1
+# 2: the checks were renumbered to the IDs lemonade-sdk/llama.cpp and llamacpp-rocm use.
+SCHEMA_VERSION = 2
 
 STATUS_PASS = "pass"
 STATUS_FAIL = "fail"

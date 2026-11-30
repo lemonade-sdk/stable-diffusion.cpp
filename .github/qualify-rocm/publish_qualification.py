@@ -15,18 +15,22 @@ Every archive the run was meant to build gets a row.
 An archive with no record (its build failed / no check ever reported on it) gets a placeholder row and a placeholder report saying so. Therefore, a failing build shows up in the feed instead of silently leaving a gap.
 
 A test the record does not contain is reported as either:
-  - "not_applicable": it is never run for this archive -- the final-archive check T0.12 on an archive that never reached it (it was dropped from the release before they ran); or
+  - "not_applicable": it is never run for this archive -- the final-archive check T0.11 on an archive that never reached it (it was dropped from the release before they ran); or
   - "missing": it should have run and did not.
 Neither is folded into "failed"; `qualified` is the verdict.
 
 A feed written by an older schema_version is not mixed with this one: the first publish starts a fresh index.json, reports/ and latest/.
 The old files stay in the branch's git history.
 
-index.json also carries a top-level "last_check": what the most recent nightly or
-release run decided. A nightly whose tag was already fully published builds
-nothing and so adds no rows; with --mark-unchanged it records only last_check
+index.json also carries a top-level "last_check": what the most recent release run
+decided. A release run whose tag already holds every ROCm version builds no ROCm
+archive and so adds no rows; with --mark-unchanged it records only last_check
 (status "unchanged"), so the dashboard can tell "nothing changed upstream" apart
 from "the nightly did not run".
+
+A run that refills an incomplete release rebuilds every ROCm version but uploads
+only the missing ones. Its rows for the versions an earlier run already put in the
+release say "already_published": true, with "published": false.
 
 The contract this writes is FEED.md, copied to the branch as SCHEMA.md.
 
@@ -34,9 +38,10 @@ Usage:
     python3 publish_qualification.py --records-dir ./records \
         --data-dir ./data/qualification --operating-systems ubuntu,win \
         --rocm-versions 10.0,10.1,10.2 --tag master-1106-abc1234 --upstream-sha <sha> \
-        --jobs-file jobs.jsonl --published-artifacts "<names>" --final-checked "<names>"
+        --jobs-file jobs.jsonl --published-artifacts "<names>" --already-published "<names>" \
+        --final-checked "<names>"
 
-    # A nightly that found its release already complete:
+    # A release run that found every ROCm version already published:
     python3 publish_qualification.py --mark-unchanged --data-dir ./data/qualification \
         --tag master-1106-abc1234 --upstream-sha <sha>
 """
@@ -54,18 +59,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aggregate  # noqa: E402
 import report  # noqa: E402
 
-SCHEMA_VERSION = 2
+# 3: the checks were renumbered to the IDs lemonade-sdk/llama.cpp and llamacpp-rocm use.
+SCHEMA_VERSION = 3
 
 # Every test the suite runs, in the order the README lists them.
 # A test absent from a record shows up as "missing" or "not_applicable", so the dashboard always has the same columns to draw.
 # A test id not listed here is still published, never dropped.
 TIER_TESTS = {
     "tier0": ["T0.1", "T0.2", "T0.3", "T0.4", "T0.5", "T0.6", "T0.7", "T0.8",
-              "T0.9", "T0.10", "T0.11", "T0.12"],
-    "tier1": ["T1.1", "T1.2", "T1.3", "T1.4", "T1.5", "T1.6"],
+              "T0.9", "T0.11", "T0.12", "T0.14"],
+    "tier1": ["T1.1", "T1.2", "T1.3", "T1.4", "T1.6", "T1.7"],
 }
 # Run by the release job on the archives still in the release after its completeness check.
-FINAL_TESTS = {"T0.12"}
+FINAL_TESTS = {"T0.11"}
 
 STATUS_MISSING = "missing"
 STATUS_NOT_APPLICABLE = "not_applicable"
@@ -246,7 +252,7 @@ def make_placeholder(os_name, rocm_version, build_result, tag, upstream_sha,
 
 
 def build_entry(record, build_id, build_result, version_qualified, published,
-                final_checked, run_url, event, run_attempt):
+                already_published, final_checked, run_url, event, run_attempt):
     """Derive the compact, dashboard-facing index row from a full record."""
     build = record.get("build", {})
     results, blocking = collect_results(record, final_checked)
@@ -286,6 +292,7 @@ def build_entry(record, build_id, build_result, version_qualified, published,
         "qualified": bool(record.get("promoted")),
         "version_qualified": version_qualified,
         "published": published,
+        "already_published": already_published,
         "overall": record.get("overall"),
         "tier0": tier_status(record, "tier0"),
         "tier1": tier_status(record, "tier1"),
@@ -378,7 +385,6 @@ def upsert_index(index_path, repo, entries, check=None):
         "schema_version": SCHEMA_VERSION,
         "repo": repo or index.get("repo"),
         "updated_at": max((b.get("generated_at") or "" for b in builds), default="") or None,
-        "builds": builds,
     }
     # Like latest/, last_check never moves back to an older run: re-running an
     # old run must not make the dashboard report it as the newest decision.
@@ -388,13 +394,14 @@ def upsert_index(index_path, repo, entries, check=None):
         check = previous
     if check or previous:
         out["last_check"] = check or previous
+    out["builds"] = builds
     return out
 
 
 def main():
     parser = argparse.ArgumentParser(description="Publish qualification records to the dashboard feed")
     parser.add_argument("--mark-unchanged", action="store_true",
-                        help="record only last_check: a nightly whose release was already complete")
+                        help="record only last_check: a release run whose release already held every ROCm version")
     parser.add_argument("--records-dir",
                         help="folder holding the qualification-*.json records aggregate.py wrote")
     parser.add_argument("--data-dir", required=True,
@@ -409,8 +416,10 @@ def main():
                         help="this run's jobs, one {name, conclusion} JSON object per line")
     parser.add_argument("--published-artifacts", default="",
                         help="the ROCm archives the release job uploaded, space separated")
+    parser.add_argument("--already-published", default="",
+                        help="the ROCm archives an earlier run had already put in the release, space separated")
     parser.add_argument("--final-checked", default="",
-                        help="the ROCm archives the final-archive check (T0.12) ran on, space separated")
+                        help="the ROCm archives the final-archive check (T0.11) ran on, space separated")
     parser.add_argument("--event", default=os.environ.get("GITHUB_EVENT_NAME"),
                         help="what triggered the run, e.g. schedule or workflow_dispatch")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"),
@@ -427,7 +436,7 @@ def main():
         os.makedirs(args.data_dir, exist_ok=True)
         index = upsert_index(index_path, args.repo, [], last_check("unchanged", args, run_attempt))
         write_json(index_path, index)
-        print(f"Recorded an unchanged nightly for {args.tag}; {len(index['builds'])} build(s) in the index")
+        print(f"Recorded an unchanged run for {args.tag}; {len(index['builds'])} build(s) in the index")
         return
     if not (args.records_dir and args.operating_systems and args.rocm_versions):
         parser.error("--records-dir, --operating-systems and --rocm-versions are required")
@@ -435,6 +444,7 @@ def main():
     expected = [(o, v) for v in aggregate.split_list(args.rocm_versions)
                 for o in aggregate.split_list(args.operating_systems)]
     published_artifacts = set(args.published_artifacts.split())
+    already_published = set(args.already_published.split())
     final_checked = set(args.final_checked.split())
 
     records, summary = load_records(args.records_dir)
@@ -511,6 +521,7 @@ def main():
             version_qualified = build.get("rocm_version") not in blocked_versions
         published = not is_placeholder and build.get("artifact") in published_artifacts
         entry = build_entry(record, build_id, build_result, version_qualified, published,
+                            build.get("artifact") in already_published,
                             final_checked, run_url, args.event, run_attempt)
         entries.append(entry)
 

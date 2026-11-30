@@ -7,8 +7,11 @@ any of them does.
 
 The design follows [lemonade-sdk/llama.cpp](https://github.com/lemonade-sdk/llama.cpp/tree/lemonade/.github/qualify-rocm)
 so both repositories behave the same way and feed the same dashboard. Test ids
-are this repository's own, numbered from T0.1 and T1.1; they do not share
-meanings with llama.cpp's.
+are shared with lemonade-sdk/llama.cpp and lemonade-sdk/llamacpp-rocm: an id
+means the same check in every repository that runs it, and is never reused for a
+different check. This repository does not run T0.10 (retired in llama.cpp),
+T0.13 (llamacpp-rocm's rocBLAS kernel check) or T1.5 (llama.cpp's reasoning
+pass); T0.14 and T1.7 are its own.
 
 ## Why this exists
 
@@ -74,7 +77,7 @@ Vulkan, CUDA, Metal), publish as normal. The release job then exits non-zero so
 the gap is noticed.
 
 A version ships only when, for both of its archives, Tier 0 and Tier 1 both
-reported and neither failed, and the final-archive check (T0.12) passed. Unlike
+reported and neither failed, and the final-archive check (T0.11) passed. Unlike
 lemonade-sdk/llama.cpp, a Tier 1 that never reported — the GPU runner was
 offline, or ROCm failed to install — blocks the version rather than letting it
 ship untested. A `warn` never blocks.
@@ -100,11 +103,11 @@ been packaged.
 | T0.7 | no build-machine folder left in the Linux binaries' library search path (RUNPATH): only `$ORIGIN` | yes |
 | T0.8 | `sd-server` still accepts the flags Lemonade launches it with | yes |
 | T0.9 | `sd-server` reports the upstream commit this run pinned | yes |
-| T0.10 | the ROCm libraries the archive needs exist in the ROCm a user installs | yes |
-| T0.11 | the bundled HIP runtime is byte-identical to that ROCm version's own copy | yes |
-| T0.12 | the finished archive reads back intact and is the one the build job produced and the qualify jobs tested | yes |
+| T0.11 | the finished archive reads back intact and is the one the build job produced and the qualify jobs tested | yes |
+| T0.12 | the ROCm libraries the archive needs exist in the ROCm a user installs | yes |
+| T0.14 | the bundled HIP runtime is byte-identical to that ROCm version's own copy | yes |
 
-T0.12 comes from `check_final.py`, which runs in the release job on the archives
+T0.11 comes from `check_final.py`, which runs in the release job on the archives
 about to be uploaded. It compares each archive's SHA-256 with the one its build
 job recorded, so the bytes that ship are the bytes every other check and Tier 1
 ran on. The release job never repacks or merges an archive; it uploads it under
@@ -125,20 +128,20 @@ for one 512x512 image over the same OpenAI-style endpoint Lemonade calls.
 |---|---|---|
 | T1.1 | the server starts and serves its web page | yes |
 | T1.2 | the GPU actually did the work | yes |
-| T1.3 | the GPU sd-server found is the gfx target this runner validates | yes |
-| T1.4 | the image is a PNG of the requested size that decodes and is not blank | yes |
-| T1.5 | the same request again gives identical bytes | no |
+| T1.3 | the image is a PNG of the requested size that decodes and is not blank | yes |
+| T1.4 | the same request again gives identical bytes | no |
 | T1.6 | the running server loaded the bundled HIP runtime from the archive and every other ROCm library from the user's ROCm install | yes |
+| T1.7 | the GPU sd-server found is the gfx target this runner validates | yes |
 
 **T1.2 is the one that matters.** Every other check in this tier passes
 perfectly well when the GPU was never used at all — the image is simply slower
 to arrive. How it avoids being fooled is described below.
 
-T1.3 is what makes a record say `hardware_validated`. Only gfx1151 has test
+T1.7 is what makes a record say `hardware_validated`. Only gfx1151 has test
 hardware today; the target comes from the workflow, so adding a runner with
 another GPU is one more Tier 1 leg, not a change to the scripts.
 
-T1.5 is recorded but never blocks a release. On the gfx1151 runners sd-server
+T1.4 is recorded but never blocks a release. On the gfx1151 runners sd-server
 is in fact bit-for-bit repeatable, so a difference is worth a look, but GPUs do
 not promise it and treating it as a release gate would block good builds.
 
@@ -241,7 +244,7 @@ archive's libraries available?" depends entirely on what the user installed.
 Checking against the ROCm used to *build* the archive would always pass — those
 are the exact files it was compiled against. `install_rocm.py` therefore
 installs the components an end user gets (the kernels for their GPU) rather
-than the components a build needs (compilers), and T0.10, T0.11 and Tier 1 all
+than the components a build needs (compilers), and T0.12, T0.14 and Tier 1 all
 verify against that. Everything goes into a throwaway virtual environment under
 the runner's temporary directory; nothing is installed system-wide.
 
@@ -258,16 +261,22 @@ release we support provides (Ubuntu 24.04, glibc 2.39). The check passes today
 and would fail if the build job's runner image moved to a newer Linux without
 that decision being made deliberately.
 
-### Nightlies with nothing new
+### Release runs with nothing new
 
 The release tag is `master-<upstream commit count>-<fork commit>`, so it only
-changes when upstream stable-diffusion.cpp or this repository changes. A nightly
-first checks whether the release for its tag already holds every backend family
-and `checksums.txt`; if it does, the whole run is skipped, and only a
-`last_check` of `"unchanged"` is written to the feed. If the release is missing
-anything — say ROCm 10.2 was withheld the night before — the nightly rebuilds,
-re-qualifies, and uploads only the archives that are missing. An archive already
-in a release is never replaced, because Lemonade may already be pinned to it.
+changes when upstream stable-diffusion.cpp or this repository changes. A release
+run (the nightly, or a manual run with `create_release`) first checks whether the
+release for its tag already holds every backend family and `checksums.txt`; if it
+does, the whole run is skipped, and only a `last_check` of `"unchanged"` is
+written to the feed. If only every ROCm version is there — say the Metal build
+failed the night before — the run rebuilds the other families but builds and
+qualifies no ROCm archive, and again only `last_check` changes in the feed. If a
+ROCm version is missing — say ROCm 10.2 was withheld — the run rebuilds and
+re-qualifies every ROCm version, and uploads only the archives that are missing;
+its feed rows for the versions already in the release say `already_published`.
+An archive already in a release is never replaced, because Lemonade may already
+be pinned to it. A run that does not release (a pull request, or a manual run
+without `create_release`) always builds and qualifies everything.
 `checksums.txt` is rebuilt from GitHub's own digests on every run. When the run
 re-qualifies an archive that is still withheld, its qualification record is
 replaced with the new one (an archive whose build produced no report this run
@@ -331,22 +340,22 @@ The release job's records are also published, pass or fail, to the
 `qualification-data` branch by `publish_qualification.py`, so a dashboard can
 follow the history of every run without reading each release. An archive whose
 build failed gets a placeholder row, so a missing archive shows up as a failure
-rather than a gap, and a nightly skipped for lack of changes is recorded too.
+rather than a gap, and a release run with nothing new to build is recorded too.
 The layout and every field are described in [FEED.md](FEED.md).
 
 ## Files
 
 | File | Role |
 |---|---|
-| `tier0_static.py` | Tier 0 checks T0.1–T0.11 |
-| `check_final.py` | T0.12, in the release job |
-| `tier1_gpu.py` | Tier 1 checks T1.1–T1.6 |
+| `tier0_static.py` | Tier 0 checks T0.1–T0.9, T0.12 and T0.14 |
+| `check_final.py` | T0.11, in the release job |
+| `tier1_gpu.py` | Tier 1 checks T1.1–T1.4, T1.6 and T1.7 |
 | `install_rocm.py` | installs a user-style ROCm runtime for Tier 0 and Tier 1 |
 | `binfmt.py` | reads gfx targets, imports, RUNPATH and glibc out of ELF and PE files |
 | `archive.py` | unpacks an archive the way a user's unzip would |
 | `report.py` | the fragment and record format every tier writes |
 | `aggregate.py` | merges fragments per archive and decides which ROCm versions ship |
-| `release_assets.py` | which assets make up each backend family; used to drop incomplete families and to skip unchanged nightlies |
+| `release_assets.py` | which assets make up each backend family; used to drop incomplete families and to skip what a release already holds |
 | `release_notes.py` | renders the release notes from the attached assets |
 | `publish_qualification.py` | writes the `qualification-data` feed |
 
@@ -354,7 +363,7 @@ The layout and every field are described in [FEED.md](FEED.md).
 
 - **Performance.** Tracked downstream against these same artifacts; a second
   set of numbers here would split the history.
-- **Image quality.** T1.4 covers "the output is a real picture", which is what
+- **Image quality.** T1.3 covers "the output is a real picture", which is what
   catches a backend producing NaNs or a blank image. Judging whether an image
   is *good* is a separate problem needing a different kind of test.
 - **Other backends.** CPU, Vulkan, CUDA and Metal archives get the release
