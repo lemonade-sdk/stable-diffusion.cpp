@@ -1235,22 +1235,22 @@ jobs:
         include:
           - os: ubuntu
             rocm: "10.0"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: ubuntu
             rocm: "10.1"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: ubuntu
             rocm: "10.2"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Linux]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Linux]
           - os: win
             rocm: "10.0"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
           - os: win
             rocm: "10.1"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
           - os: win
             rocm: "10.2"
-            runner: [self-hosted, strix-halo, xsj-dispatch, Windows]
+            runner: [self-hosted, strix-halo, devlab-dispatch, Windows]
 
     runs-on: ${{ matrix.runner }}
 
