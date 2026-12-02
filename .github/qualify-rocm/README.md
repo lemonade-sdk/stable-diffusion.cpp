@@ -11,7 +11,7 @@ are shared with lemonade-sdk/llama.cpp and lemonade-sdk/llamacpp-rocm: an id
 means the same check in every repository that runs it, and is never reused for a
 different check. This repository does not run T0.10 (retired in llama.cpp),
 T0.13 (llamacpp-rocm's rocBLAS kernel check) or T1.5 (llama.cpp's reasoning
-pass); T0.14 and T1.7 are its own.
+pass). T0.14, T1.6 and T1.7 mean the same as in llama.cpp, which runs them too.
 
 ## Why this exists
 
@@ -62,9 +62,11 @@ sd-server against that driver copy instead crashes it with an access violation
 | Tier 0 — static checks | standard GitHub runners (`ubuntu-24.04`, `windows-2025`) | yes, affected ROCm version only |
 | Tier 1 — GPU inference | self-hosted Strix Halo (gfx1151) machines, Windows and Linux | yes, affected ROCm version only |
 
-Both tiers run on every trigger — the nightly schedule, manual runs and pull
-requests. The one exception is that Tier 1 is skipped for a pull request opened
-from a fork, so code from outside this repository never runs on the self-hosted
+Both tiers run on every pull request and manual run, and on every release run
+that builds ROCm; a release run whose release already holds every ROCm version
+builds and qualifies none (see [Release runs with nothing new](#release-runs-with-nothing-new)).
+The one exception is that Tier 1 is skipped for a pull request opened from a
+fork, so code from outside this repository never runs on the self-hosted
 machines.
 
 Each tier runs one job per published archive — two operating systems by three
@@ -77,10 +79,12 @@ Vulkan, CUDA, Metal), publish as normal. The release job then exits non-zero so
 the gap is noticed.
 
 A version ships only when, for both of its archives, Tier 0 and Tier 1 both
-reported and neither failed, and the final-archive check (T0.11) passed. Unlike
+reported and neither failed, and the final-archive check (T0.11) passed. As in
 lemonade-sdk/llama.cpp, a Tier 1 that never reported — the GPU runner was
 offline, or ROCm failed to install — blocks the version rather than letting it
 ship untested. A `warn` never blocks.
+The release job waits for Tier 1, so while the GPU runners are offline the whole
+release waits too.
 
 On a pull request nothing is published at all, so there is no aggregate step to
 pass judgement. Each job therefore fails on its own as soon as a check fails —
@@ -266,22 +270,42 @@ that decision being made deliberately.
 The release tag is `master-<upstream commit count>-<fork commit>`, so it only
 changes when upstream stable-diffusion.cpp or this repository changes. A release
 run (the nightly, or a manual run with `create_release`) first checks whether the
-release for its tag already holds every backend family and `checksums.txt`; if it
-does, the whole run is skipped, and only a `last_check` of `"unchanged"` is
-written to the feed. If only every ROCm version is there — say the Metal build
-failed the night before — the run rebuilds the other families but builds and
-qualifies no ROCm archive, and again only `last_check` changes in the feed. If a
-ROCm version is missing — say ROCm 10.2 was withheld — the run rebuilds and
-re-qualifies every ROCm version, and uploads only the archives that are missing;
-its feed rows for the versions already in the release say `already_published`.
+release for its tag already holds every backend family, its notes, and a
+`checksums.txt` that lists each of its archives with GitHub's SHA-256 digest
+and nothing else; if it does, the whole run is skipped, and only a `last_check`
+of `"unchanged"` is written to the feed. If only every ROCm version is there —
+say the Metal build failed the night before — the run rebuilds the other
+families but builds and qualifies no ROCm archive, and again only `last_check`
+changes in the feed. If a ROCm version is missing — say ROCm 10.2 was
+withheld — the run rebuilds and re-qualifies every ROCm version, and uploads
+only the archives that are missing; its feed rows for the versions already in
+the release say `already_published`.
 An archive already in a release is never replaced, because Lemonade may already
 be pinned to it. A run that does not release (a pull request, or a manual run
-without `create_release`) always builds and qualifies everything.
-`checksums.txt` is rebuilt from GitHub's own digests on every run. When the run
-re-qualifies an archive that is still withheld, its qualification record is
-replaced with the new one (an archive whose build produced no report this run
-keeps its previous record); the record of an archive that shipped is never
-touched.
+without `create_release`) always builds and qualifies everything. A family this
+run dropped, or a ROCm version that did not re-qualify, fails the release job
+only when the release does not already hold it from an earlier run.
+
+Each archive's qualification record is uploaded just before the archive. A
+withheld archive's record, which says why it was withheld, is uploaded once and
+kept on later runs of the same tag, so its digest does not change; the feed has
+each run's verdict. Only when a later run ships that archive is its
+record replaced; the record of an archive that shipped is never touched. (A
+record that says its archive qualified, left by an archive upload that failed,
+is replaced too.) `checksums.txt` is rebuilt from GitHub's own digests on every
+run, and replaced only when it changes: when an archive was added, or when an
+earlier run uploaded an archive but stopped before rewriting `checksums.txt`.
+A release whose `checksums.txt` does not match its archives counts as
+incomplete, so the next release run rebuilds the non-ROCm families (and ROCm
+too if a version is missing) and rewrites it. A run that fills a gap therefore
+changes the digests of `checksums.txt` and of the filled archive's record:
+anything pinning those for that tag must refresh its pins. The release notes
+are written last, from the assets the release really holds, even when the
+upload failed part way. A release whose notes were never written, which has
+only the one-line summary, counts as incomplete, so the next release run writes
+them. Two release runs on the same tag take turns, but GitHub keeps only one
+waiting: a third cancels the waiting run's release job, which then uploads
+nothing; its feed rows are still published.
 
 ## Running by hand
 

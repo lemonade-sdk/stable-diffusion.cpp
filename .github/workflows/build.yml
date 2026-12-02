@@ -65,10 +65,10 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Pinning this run to upstream $sha ($tag)"
 
-      # The tag only changes when upstream or this fork changes, so a release run on unchanged
-      # sources would rebuild a release that already exists. Skip it when that release
-      # already holds every family; rebuild to fill the gaps when it does not. A run that
-      # does not release (a PR, or a manual run without create_release) always builds.
+      # The tag only changes when upstream or this fork changes, so a release run on unchanged sources would rebuild
+      # a release that already exists. Skip it when that release already holds every family, its notes and
+      # a checksums.txt that matches its archives; rebuild to fill the gaps when it does not.
+      # A run that does not release (a PR, or a manual run without create_release) always builds.
       - name: Check whether this tag is already fully published
         id: published
         if: github.event_name == 'schedule' || github.event.inputs.create_release == 'true'
@@ -77,10 +77,21 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
           SHORT: ${{ steps.resolve.outputs.short }}
         run: |
-          if gh release view "$TAG" -R "${{ github.repository }}" --json assets \
-              --jq '.assets[] | select(.state == "uploaded") | .name' > assets.txt; then
+          if gh release view "$TAG" -R "${{ github.repository }}" --json assets > assets.json &&
+             gh release view "$TAG" -R "${{ github.repository }}" --json body --jq '.body' > body.md; then
+            # Retried, so one failed download does not rebuild every family; a checksums.txt that
+            # is absent or still cannot be downloaded is a gap check-release reports.
+            if jq -e '.assets[] | select(.name == "checksums.txt" and .state == "uploaded")' assets.json > /dev/null; then
+              for i in 1 2 3; do
+                gh release download "$TAG" -R "${{ github.repository }}" -p checksums.txt -O checksums.txt --clobber && break
+                rm -f checksums.txt
+                if [ "$i" -lt 3 ]; then sleep $((10 * i)); fi
+              done
+              [ -f checksums.txt ] || echo "::warning::Could not download checksums.txt from $TAG."
+            fi
             python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-release \
-              --branch "$BRANCH_NAME" --short "$SHORT" --rocm-versions "$ROCM_VERSIONS" --names-file assets.txt
+              --branch "$BRANCH_NAME" --short "$SHORT" --rocm-versions "$ROCM_VERSIONS" --assets-json assets.json \
+              --body-file body.md --checksums-file checksums.txt
           else
             echo "No complete release $TAG yet; building it."
             echo "complete=false" >> "$GITHUB_OUTPUT"
@@ -1138,6 +1149,7 @@ jobs:
   # ROCm qualification. Each ROCm archive is checked as built.
   # Tier 0 statically, Tier 1 by generating an image on a Strix Halo (gfx1151) GPU.
   # The release job withholds a ROCm version unless both of its archives pass both tiers.
+  # It also waits for both, so an offline GPU runner delays the whole release.
   # See .github/qualify-rocm/README.md.
   # ---------------------------------------------------------------------------
   qualify-tier0:
@@ -1218,7 +1230,7 @@ jobs:
           if-no-files-found: warn
 
   qualify-tier1:
-    # Runs on every event except a pull request from a fork, which must not reach the self-hosted GPU runners.
+    # Runs on every run that builds ROCm except a pull request from a fork, which must not reach the self-hosted GPU runners.
     if: >-
       ${{ !cancelled() && needs.resolve-upstream.result == 'success' && needs.resolve-upstream.outputs.rocm_skip != 'true' &&
           (github.event_name != 'pull_request' ||
@@ -1357,6 +1369,8 @@ jobs:
     # Two runs on the same tag (a manual release overlapping the nightly) would
     # otherwise upload into one release at once and could pair one run's
     # qualification record with the other run's archive. The second one waits.
+    # GitHub keeps only one waiting, so a third cancels the waiting one;
+    # publish-qualification still publishes that run's rows.
     concurrency:
       group: release-${{ needs.resolve-upstream.outputs.tag }}
       cancel-in-progress: false
@@ -1414,7 +1428,8 @@ jobs:
           merge-multiple: true
 
       # Each backend family ships as a complete set or not at all; each ROCm version is
-      # its own family, so a gap in one version never withholds another.
+      # its own family, so a gap in one version never withholds another. A gap drops that
+      # family from this run's upload; the job still fails at the end if the release lacks it.
       - name: Check release artifacts
         id: check_artifacts
         run: |
@@ -1519,7 +1534,7 @@ jobs:
             for archive in "artifact/sd-${BRANCH_NAME}-${SHORT}-bin-win-rocm-${version}.0-x64.zip" \
                            "artifact/sd-${BRANCH_NAME}-${SHORT}-bin-Linux-"*"-rocm-${version}.0.zip"; do
               [ -f "$archive" ] || continue
-              echo "::warning::ROCm ${version} did not qualify; withholding $(basename "$archive")."
+              echo "::warning::ROCm ${version} did not qualify; not uploading $(basename "$archive")."
               rm -fv "$archive"
               dropped=$((dropped + 1))
             done
@@ -1573,8 +1588,10 @@ jobs:
             core.setOutput('id', release.id);
 
       # Assets already in the release are never replaced: Lemonade may already pin them, and
-      # they were qualified when they were uploaded. A record is uploaded with its archive.
-      # checksums.txt is rebuilt from GitHub's digests, so it always matches what is published.
+      # they were qualified when they were uploaded. A record goes up right before its archive,
+      # and that is the only time a record already in the release is replaced: it said why the
+      # archive was withheld. checksums.txt is rebuilt from GitHub's digests, so it always matches
+      # what is published, and replaced only when it changes.
       - name: Upload release
         id: upload_release
         uses: actions/github-script@v8
@@ -1584,6 +1601,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const fs = require('fs');
+            const crypto = require('crypto');
             const { owner, repo } = context.repo;
             const release_id = Number(process.env.RELEASE_ID);
             const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1601,7 +1619,8 @@ jobs:
                 }
               }
             }
-            const listAssets = () => github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id });
+            const listAssets = () => withRetry('list assets', () =>
+              github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id }));
             async function upload(name, data) {
               await withRetry(`upload ${name}`, () =>
                 github.rest.repos.uploadReleaseAsset({ owner, repo, release_id, name, data })
@@ -1619,67 +1638,110 @@ jobs:
               await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
             }
 
-            const published = new Map();
-            for (const a of await listAssets()) {
-              if (a.state === 'uploaded') published.set(a.name, a);
-              else await remove(a, `incomplete (${a.state})`);
-            }
-            // The feed marks this run's rebuild of these as already published by an earlier run.
-            core.setOutput('preexisting_rocm', [...published.keys()].filter((n) => /-rocm-.*\.zip$/.test(n)).join(' '));
-
-            const files = fs.readdirSync('./artifact');
-            const archives = files.filter((f) => f.endsWith('.zip') || f.endsWith('.tar.xz'));
-            // A record goes up before its archive, so an archive is never published without one.
-            const records = files.filter((f) => f.startsWith('qualification-') && f.endsWith('.json'));
-            const recordFor = (archive) => `qualification-${archive.replace(/\.(zip|tar\.xz)$/, '')}.json`;
-            async function uploadRecord(record) {
-              if (published.has(record)) await remove(published.get(record), 'superseded');
-              await upload(record, fs.readFileSync(`./artifact/${record}`));
-            }
-            const uploaded = [];
-            for (const file of archives) {
-              if (published.has(file)) {
-                core.info(`keeping ${file} (already published)`);
-                continue;
+            try {
+              const published = new Map();
+              for (const a of await listAssets()) {
+                if (a.state === 'uploaded') published.set(a.name, a);
+                else await remove(a, `incomplete (${a.state})`);
               }
-              if (records.includes(recordFor(file))) await uploadRecord(recordFor(file));
-              await upload(file, fs.readFileSync(`./artifact/${file}`));
-              uploaded.push(file);
-              // Written after every upload, so a later failure still reports what did ship.
-              core.setOutput('rocm', uploaded.filter((f) => /-rocm-/.test(f)).join(' '));
+              // The feed marks this run's rebuild of these as already published by an earlier run.
+              core.setOutput('preexisting_rocm', [...published.keys()].filter((n) => /-rocm-.*\.zip$/.test(n)).join(' '));
+
+              const isArchive = (f) => f.endsWith('.zip') || f.endsWith('.tar.xz');
+              const stem = (f) => f.replace(/\.(zip|tar\.xz)$/, '');
+              const files = fs.readdirSync('./artifact');
+              const archives = files.filter(isArchive);
+              // A record goes up before its archive, so an archive is never published without one.
+              const records = files.filter((f) => /^qualification-sd-.*\.json$/.test(f));
+              const recordFor = (archive) => `qualification-${stem(archive)}.json`;
+              async function uploadRecord(record) {
+                if (published.has(record)) await remove(published.get(record), 'superseded');
+                await upload(record, fs.readFileSync(`./artifact/${record}`));
+              }
+              async function saysWithheld(asset) {
+                try {
+                  const { data } = await withRetry(`download ${asset.name}`, () => github.rest.repos.getReleaseAsset({
+                    owner, repo, asset_id: asset.id, headers: { accept: 'application/octet-stream' },
+                  }));
+                  const record = data && typeof data === 'object' && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)
+                    ? data : JSON.parse(Buffer.from(data).toString('utf8'));
+                  return !record.promoted || record.promotion?.version_blocked_by?.length > 0;
+                } catch (e) {
+                  core.warning(`could not read ${asset.name}, so it is kept: ${e.message}`);
+                  return true;
+                }
+              }
+              const uploaded = [];
+              for (const file of archives) {
+                if (published.has(file)) {
+                  core.info(`keeping ${file} (already published)`);
+                  continue;
+                }
+                if (records.includes(recordFor(file))) await uploadRecord(recordFor(file));
+                await upload(file, fs.readFileSync(`./artifact/${file}`));
+                uploaded.push(file);
+                // Written after every upload, so a later failure still reports what did ship.
+                core.setOutput('rocm', uploaded.filter((f) => /-rocm-/.test(f)).join(' '));
+              }
+              // A withheld archive's record says why it was withheld. One already in the release is kept,
+              // so a later run on the same tag does not change the digest of an asset Lemonade may pin.
+              // One that says its archive qualified was left by an archive upload that failed, so it is replaced.
+              const shipped = new Set([...published.keys(), ...uploaded].filter(isArchive).map(stem));
+              for (const record of records) {
+                if (shipped.has(record.replace(/^qualification-/, '').replace(/\.json$/, ''))) continue;
+                if (published.has(record) && await saysWithheld(published.get(record))) {
+                  core.info(`keeping ${record} (already published)`);
+                } else {
+                  await uploadRecord(record);
+                }
+              }
+
+              let assets = [];
+              for (let i = 1; i <= 5; i++) {
+                assets = (await listAssets()).filter((a) => a.state === 'uploaded');
+                if (assets.every((a) => !isArchive(a.name) || a.digest?.startsWith('sha256:'))) break;
+                await sleep(5000 * i);
+              }
+              const sums = assets.filter((a) => isArchive(a.name))
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((a) => {
+                  if (!a.digest?.startsWith('sha256:')) throw new Error(`no SHA-256 digest for ${a.name}`);
+                  return `${a.digest.slice('sha256:'.length)}  ${a.name}`;
+                });
+              const content = Buffer.from(sums.join('\n') + '\n');
+              const digest = `sha256:${crypto.createHash('sha256').update(content).digest('hex')}`;
+              const old = assets.find((a) => a.name === 'checksums.txt');
+              if (old?.digest === digest) {
+                core.info('checksums.txt already lists every archive');
+              } else {
+                if (old) await remove(old, 'superseded');
+                await upload('checksums.txt', content);
+              }
+              core.info(`Done: ${uploaded.length} archive(s) uploaded, ${archives.length - uploaded.length} already published.`);
+            } finally {
+              // The notes are written from this list, even after a failed upload.
+              try {
+                const names = (await listAssets()).filter((a) => a.state === 'uploaded').map((a) => a.name).sort();
+                fs.writeFileSync('release-assets.txt', names.join('\n') + '\n');
+              } catch (e) {
+                core.warning(`could not list the release's assets for the notes: ${e.message}`);
+              }
             }
-            // Records of withheld archives say why they were withheld.
-            for (const record of records) {
-              const archive = record.replace(/^qualification-/, '').replace(/\.json$/, '.zip');
-              if (!published.has(archive) && !uploaded.includes(archive)) await uploadRecord(record);
-            }
 
-            const assets = (await listAssets()).filter((a) => a.state === 'uploaded');
-            const sums = assets.filter((a) => a.name.endsWith('.zip') || a.name.endsWith('.tar.xz'))
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((a) => {
-                if (!a.digest?.startsWith('sha256:')) throw new Error(`no SHA-256 digest for ${a.name}`);
-                return `${a.digest.slice('sha256:'.length)}  ${a.name}`;
-              });
-            const old = assets.find((a) => a.name === 'checksums.txt');
-            if (old) await remove(old, 'superseded');
-            await upload('checksums.txt', Buffer.from(sums.join('\n') + '\n'));
-
-            const names = assets.map((a) => a.name).filter((n) => n !== 'checksums.txt');
-            fs.writeFileSync('release-assets.txt', [...names, 'checksums.txt'].join('\n') + '\n');
-            core.setOutput('rocm', uploaded.filter((f) => /-rocm-/.test(f)).join(' '));
-            core.info(`Done: ${uploaded.length} archive(s) uploaded, ${archives.length - uploaded.length} already published.`);
-
+      # Also after a failed upload, so the notes always match what the release holds.
       - name: Write release notes
+        id: notes
+        if: ${{ !cancelled() && hashFiles('release-assets.txt') != '' }}
         env:
           RELEASE_SUMMARY: ${{ steps.release_summary.outputs.value }}
         run: >-
           python3 lemonade-ci/.github/qualify-rocm/release_notes.py
           --tag "$TAG" --repo "${{ github.repository }}"
           --assets-file release-assets.txt --rocm-versions "$ROCM_VERSIONS"
-          --summary "$RELEASE_SUMMARY" --output release-notes.md
+          --summary="$RELEASE_SUMMARY" --output release-notes.md
 
       - name: Update release notes
+        if: ${{ !cancelled() && steps.notes.outcome == 'success' }}
         uses: actions/github-script@v8
         env:
           RELEASE_ID: ${{ steps.release.outputs.id }}
@@ -1688,33 +1750,87 @@ jobs:
           script: |
             const fs = require('fs');
             const { owner, repo } = context.repo;
-            await github.rest.repos.updateRelease({
-              owner, repo, release_id: Number(process.env.RELEASE_ID),
-              name: process.env.TAG, body: fs.readFileSync('release-notes.md', 'utf8'),
-            });
+            const body = fs.readFileSync('release-notes.md', 'utf8');
+            // Retried like the uploads: the next run only rewrites notes that are missing, not stale ones.
+            for (let i = 1; ; i++) {
+              try {
+                await github.rest.repos.updateRelease({
+                  owner, repo, release_id: Number(process.env.RELEASE_ID), name: process.env.TAG, body,
+                });
+                break;
+              } catch (e) {
+                const transient = !e.status || e.status >= 500 || e.status === 429;
+                if (i >= 5 || !transient) throw e;
+                const delay = Math.min(30000, 1000 * 2 ** (i - 1));
+                core.warning(`updating the release notes failed (attempt ${i}/5): ${e.message}. Retrying in ${delay}ms`);
+                await new Promise((r) => setTimeout(r, delay));
+              }
+            }
+
+      # A family this run dropped can still be in the release from an earlier run, so the two
+      # checks below fail only for what the release really lacks.
+      - name: Check what the release holds
+        id: holds
+        if: ${{ !cancelled() && hashFiles('release-assets.txt') != '' }}
+        run: >-
+          python3 lemonade-ci/.github/qualify-rocm/release_assets.py check-release
+          --branch "$BRANCH_NAME" --short "$SHORT" --rocm-versions "$ROCM_VERSIONS"
+          --names-file release-assets.txt
 
       - name: Fail if any artifacts were missing
         if: steps.check_artifacts.outputs.missing != '0'
+        env:
+          DROPPED: ${{ steps.check_artifacts.outputs.dropped }}
+          SUMMARY: ${{ steps.check_artifacts.outputs.summary }}
+          GAPS: ${{ steps.holds.outputs.gaps }}
+          HOLDS: ${{ steps.holds.outcome }}
         run: |
-          echo "::error::${{ steps.check_artifacts.outputs.missing }} artifact(s) were missing (${{ steps.check_artifacts.outputs.summary }}) — the incomplete families were dropped from this release; other families were still published. See the 'Check release artifacts' step for the full per-file list."
-          exit 1
+          absent=""
+          for family in $DROPPED; do
+            if [ "$HOLDS" != "success" ] || [[ " $GAPS " == *" $family "* ]]; then
+              absent="${absent:+$absent }$family"
+            else
+              echo "::warning::This run's $family build was incomplete; the release keeps the $family archives an earlier run published."
+            fi
+          done
+          if [ -n "$absent" ]; then
+            echo "::error::Not in this release: $absent ($SUMMARY). Other families were still published. See the 'Check release artifacts' step for the full per-file list."
+            exit 1
+          fi
 
       - name: Fail if ROCm qualification did not pass
         if: env.ROCM_SKIP != 'true' && steps.rocm_gate.outputs.dropped != '0'
+        env:
+          BLOCKED: ${{ steps.rocm_gate.outputs.blocked }}
+          GAPS: ${{ steps.holds.outputs.gaps }}
+          HOLDS: ${{ steps.holds.outcome }}
         run: |
-          echo "::error::ROCm ${{ steps.rocm_gate.outputs.blocked }} did not qualify — ${{ steps.rocm_gate.outputs.dropped }} archive(s) were withheld. Every other ROCm version and backend was published normally. The attached qualification-*.json records list each failing check."
-          exit 1
+          absent=""
+          for version in $BLOCKED; do
+            if [ "$HOLDS" != "success" ] || [[ " $GAPS " == *" rocm-$version "* ]]; then
+              absent="${absent:+$absent }$version"
+            else
+              echo "::warning::ROCm $version did not qualify in this run; the release keeps the ROCm $version archives an earlier run published."
+            fi
+          done
+          if [ -n "$absent" ]; then
+            echo "::error::ROCm $absent did not qualify, so it is not in this release. Every other ROCm version and every other backend was published normally. The qualification-records artifact lists each failing check."
+            exit 1
+          fi
 
   # Publishes every run's ROCm qualification records, passing or failing, to the
   # qualification-data branch the ROCm readiness dashboard reads (format: .github/qualify-rocm/FEED.md).
   # A release run that built no ROCm archive, because every ROCm version was already in the
   # release, records only that it checked and found nothing new (index.json "last_check").
   # The branch is created on the first publish.
+  # A release job cancelled by a newer run on the same tag (see its concurrency) shipped
+  # nothing, but its rows are still published; a cancelled run publishes nothing.
   publish-qualification:
     if: >-
       ${{ !cancelled() && needs.resolve-upstream.result == 'success' &&
           (needs.resolve-upstream.outputs.rocm_skip == 'true' ||
-           needs.release.result == 'success' || needs.release.result == 'failure') }}
+           needs.release.result == 'success' || needs.release.result == 'failure' ||
+           needs.release.result == 'cancelled') }}
     needs:
       - resolve-upstream
       - release

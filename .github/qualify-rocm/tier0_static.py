@@ -56,7 +56,7 @@ runs in the release job on the exact files about to be uploaded.
 Test ids are shared with lemonade-sdk/llama.cpp and lemonade-sdk/llamacpp-rocm: an id
 means the same check in every repository that runs it, and is never reused for a
 different check. This repository does not run T0.10 (retired in llama.cpp) or T0.13
-(llamacpp-rocm only); T0.14 is this repository's own.
+(llamacpp-rocm only). T0.14 means the same as in llama.cpp, which runs it too.
 
 Usage:
     python3 tier0_static.py --meta meta/qualify-meta-win-rocm-10.1.json \
@@ -126,7 +126,7 @@ BASE_LIBS_LINUX = {
     "libresolv.so.2", "libgomp.so.1",
 }
 # Windows DLLs supplied by the OS or the MSVC redistributable. gdi32 and ntdll
-# are needed by the bundled HIP runtime, which llama.cpp's archives do not ship.
+# are needed by the bundled HIP runtime.
 BASE_DLLS_WIN = ("kernel32", "user32", "gdi32", "advapi32", "ws2_32", "shell32",
                  "ole32", "oleaut32", "bcrypt", "crypt32", "dbghelp", "ntdll",
                  "msvcp140", "vcruntime140", "vcruntime140_1", "msvcrt",

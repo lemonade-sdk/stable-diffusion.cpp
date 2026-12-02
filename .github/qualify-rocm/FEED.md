@@ -93,15 +93,17 @@ jobs" keeps the earlier attempt's resolved commit, so it never changes the tag.
 Runs of `.github/workflows/build.yml` whose `release` job runs: the scheduled
 nightly runs, and manual runs with `create_release` ticked. Pass or fail, every
 one of them is published. The records normally come from the `release` job; if
-it stopped before writing them, `publish-qualification` builds them from the
-Tier 0 and Tier 1 reports instead.
+it stopped before writing them, or a newer run on the same tag cancelled it
+while it waited, `publish-qualification` builds them from the Tier 0 and Tier 1
+reports instead.
 
 A release run whose release tag already holds every ROCm version builds no ROCm
 archive (see [`last_check`](#last_check)). It adds no rows, but it does update
 `last_check`, so "nothing changed upstream" can be told apart from "the nightly
 did not run". That covers a release that is complete, and one that is missing
-only non-ROCm archives (say the Metal build failed): the run then rebuilds only
-the other families.
+only non-ROCm archives (say the Metal build failed), its notes, or a
+`checksums.txt` that matches its archives: the run then rebuilds only the other
+families.
 
 Not in the feed:
 
@@ -118,14 +120,14 @@ Not in the feed:
   "repo": "lemonade-sdk/stable-diffusion.cpp",
   "updated_at": "2026-11-23T14:52:10Z",       // the most recent generated_at of any row
   "last_check": {                               // what the most recent run decided
-    "status": "unchanged",                      // built | unchanged
+    "status": "built",                          // built | unchanged
     "tag": "master-1106-abc1234",
     "upstream_sha": "532d2c15c430a785a712b2d94281f04e733008a4",
-    "run_id": "45099999999",
+    "run_id": "45012345678",
     "run_attempt": 1,
-    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/45099999999",
+    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/45012345678",
     "event": "schedule",
-    "checked_at": "2026-11-24T12:18:40Z"
+    "checked_at": "2026-11-23T14:52:25Z"
   },
   "builds": [                                   // newest run (highest run_id) first
     // ... the other rows of run 45012345678 ...
@@ -395,7 +397,9 @@ The `qualification-<archive>.json` record exactly as `aggregate.py` wrote it (`k
 - the `gfx` audit, and
 - `tiers` with every test.
 
-The same content is attached to the release. Its own `build.build_id` (`<artifact>@<run_id>`) differs from the feed's `build_id`; use the feed's.
+The same content is attached to the release, except that a withheld archive's
+attached record is the one from the first run that withheld it on that tag and
+attached a record. Its own `build.build_id` (`<artifact>@<run_id>`) differs from the feed's `build_id`; use the feed's.
 
 For a placeholder row it is a placeholder (`kind: "qualification_placeholder"`) with the same top-level fields:
 - `build` metadata,
@@ -418,31 +422,41 @@ last good one. It is replaced only by a record from the same run or a newer one
 ## Differences from the llama.cpp feeds
 
 This feed has one archive per ROCm version, like lemonade-sdk/llama.cpp's, with
-ROCm's math libraries installed separately by the user. Everything else in a row
-means the same as there, except:
+ROCm's math libraries installed separately by the user. lemonade-sdk/llamacpp-rocm
+has one archive per GPU family, with ROCm bundled inside. Everything else in a
+row means the same in all three, except:
 
 | Field | this repository | lemonade-sdk/llama.cpp | lemonade-sdk/llamacpp-rocm |
 |---|---|---|---|
 | `schema_version` | `3` (same row shape as `2`) | `2` | `1` (same row shape) |
 | `build_id` | `<run_id>-<os>-rocm-<rocm_version>` | same | `<run_id>-<os>-rocm-<gfx_family>` |
 | rows per run | 6 | 8 | 20 |
-| `tag` | `master-<count>-<fork commit>`; set on every row | llama.cpp build number; set on every row | its own release tag; `null` unless `published` |
+| `tag` | `master-<count>-<fork commit>`; set on every row | llama.cpp build number `b<count>`; set on every row | its own release tag; `null` unless `published` |
 | `artifact` | the release asset name (`sd-master-<fork commit>-…`) | the release name | the untagged CI name unless `published` |
 | `os` | `win` \| `ubuntu` | `win` \| `ubuntu` | `windows` \| `ubuntu` |
-| `rocm_version` | `10.0` \| `10.1` \| `10.2` | `7.14` \| `10.0` \| `10.1` \| `10.2` | full nightly, e.g. `10.3.0a20261102` |
-| `results` keys | T0.1–T0.9, T0.11, T0.12, T0.14, T1.1–T1.4, T1.6, T1.7 | T0.1–T0.8, T0.11, T0.12, T1.1–T1.5 | T0.1–T0.3, T0.5–T0.9, T0.11, T0.13, T1.1–T1.6 |
-| missing Tier 1 | blocks (`tier1 missing`) | does not block | blocks |
-| final-archive check | T0.11; missing blocks | T0.11; missing does not block | T0.11; missing blocks |
-| `hardware_validated` | `true` only when T1.7 confirmed the GPU | `true` whenever Tier 1 ran | `true` whenever Tier 1 ran |
-| `last_check` | yes | — | — |
-| `already_published` | yes | — | — |
+| `rocm_version` | `10.0` \| `10.1` \| `10.2`, one per archive | `7.14` \| `10.0` \| `10.1` \| `10.2`, one per archive | full nightly, e.g. `10.3.0a20261102`, same for the whole run |
+| `rocm_newest_nightly`, `rocm_held_back_by` | — | — | whether the run fell back to an older nightly |
+| `gfx_family` | — | — | the GPU family the archive serves |
+| `version_qualified` | both archives of a ROCm version exist and qualified | same | not present (a release there is all or nothing) |
+| `results` keys | T0.1–T0.9, T0.11, T0.12, T0.14, T1.1–T1.4, T1.6, T1.7 | T0.1–T0.8, T0.11, T0.12, T0.14, T1.1–T1.7 (older rows differ, see below) | T0.1–T0.3, T0.5–T0.9, T0.11, T0.13, T1.1–T1.6 |
+| missing Tier 1 | blocks (`tier1 missing`) | same | blocks; Tier 1 runs only on gfx1151 (`not_applicable` elsewhere) |
+| final-archive check | T0.11; missing blocks | same | same |
+| `not_applicable` | T0.11 on an archive dropped before the release checks | same | T1.x outside gfx1151; T0.11 on a run with no release |
+| `hardware_validated` | `true` only when T1.7 confirmed the GPU | same | `true` whenever Tier 1 ran |
+| `last_check` | yes | yes | — |
+| `already_published` | yes | yes | — |
 | placeholder `gfx` | all zero | all zero | requested targets, all in `missing` |
+| `latest/` file | `<os>-rocm-<rocm_version>.json` | same | `<os>-rocm-<gfx_family>.json` |
 
 Test ids are shared: an id means the same check in every one of these feeds
 that runs it, and is never reused for a different check. Each feed runs only
-some of the ids. T0.10 is retired (older llama.cpp rows still carry it), T0.13
-is llamacpp-rocm's only, and T0.14 (bundled HIP runtime matches ROCm) and T1.7
-(GPU target detected) are this repository's own.
+some of the ids. T0.10 is retired, T0.13 is llamacpp-rocm's only, and T1.5 (the
+reasoning pass) is run by llama.cpp and llamacpp-rocm only. llama.cpp does not
+run T0.9; its rows up to 2026-11-11 carry its own retired T0.9 (and up to
+2026-11-12 T0.10), which checked something else, and its rows without an
+`already_published` field have no T0.14, T1.6 or T1.7. T0.14 (bundled HIP
+runtime matches ROCm), T1.6 (ROCm loaded from the expected places) and T1.7 (GPU
+target detected) mean the same here and in llama.cpp.
 
 ## Versioning and growth
 

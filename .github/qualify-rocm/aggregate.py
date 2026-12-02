@@ -20,7 +20,7 @@ Within one archive, both tiers must have reported and neither may have failed:
   - the static checks (Tier 0) must be present and must pass. The release
     job's own final-archive check (T0.11) is filed under Tier 0 too, but on its
     own it does not count as Tier 0 having reported: the Tier 0 job must have.
-  - the GPU checks (Tier 1) must be present and must pass. Unlike
+  - the GPU checks (Tier 1) must be present and must pass. As in
     lemonade-sdk/llama.cpp, a missing Tier 1 blocks: an offline GPU runner
     withholds the ROCm version rather than shipping it untested.
   - with --require-final, the final-archive check (T0.11) must be present too,
@@ -330,8 +330,8 @@ def main():
             handle.write(f"blocked_rocm_versions={' '.join(blocked)}\n")
 
     if blocked:
-        print(f"::error::ROCm {', '.join(blocked)} did not qualify and will be "
-              "dropped from this release. Other ROCm versions and every other "
+        print(f"::error::ROCm {', '.join(blocked)} did not qualify, so this run "
+              "does not upload them. Other ROCm versions and every other "
               "backend are unaffected.")
     if args.fail_on_no_promote and blocked:
         sys.exit(1)
