@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-02T15:13:35Z",
+  "generated_at": "2026-12-03T12:54:34Z",
   "build": {
-    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@46644239743",
+    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@46879095301",
     "artifact": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.1",
-    "sdcpp_tag": "master-1163-5519d71",
-    "upstream_sha": "0915ceba368f3413fd964639d7a23843795b59a9",
+    "sdcpp_tag": "master-1171-5519d71",
+    "upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "46644239743",
+    "run_id": "46879095301",
     "run_attempt": "1"
   },
   "overall": "fail",
@@ -61,7 +61,7 @@
           "details": {
             "binary": "libggml-hip.so",
             "exists": true,
-            "bytes": 1355976912
+            "bytes": 1356093520
           }
         },
         {
@@ -70,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 25425,
+          "duration_ms": 15625,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1355976912,
+            "bytes_scanned": 1356093520,
             "bundle_magic_count": 141,
             "expected_count": 24,
             "present_count": 24,
@@ -165,7 +165,7 @@
                 "missing": [],
                 "extra": [],
                 "entry_count_uniform": true,
-                "bundle_magic_count": 11
+                "bundle_magic_count": 14
               }
             }
           }
@@ -204,7 +204,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "binaries_scanned": 25,
@@ -223,7 +223,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "glibc_required": "2.38",
@@ -265,7 +265,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 1,
           "error": null,
           "details": {
             "leaked": {}
@@ -277,11 +277,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 131,
+          "duration_ms": 106,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 22389,
+            "help_bytes": 22387,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -295,9 +295,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "0915ceba368f3413fd964639d7a23843795b59a9",
-            "binary_version": "master-1163-0915ceb",
-            "binary_commit": "0915ceb"
+            "expected_upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
+            "binary_version": "master-1171-f93d45b",
+            "binary_commit": "f93d45b"
           }
         },
         {
@@ -306,7 +306,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "rocm_dirs_searched": 7,
@@ -336,14 +336,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3690,
+          "duration_ms": 3208,
           "error": null,
           "details": {
             "entries": 39,
             "missing": [],
-            "bytes": 306661189,
-            "sha256": "3eb9cbeb187058f1c7f1751a77c97413793981d29c6fb2d5c19e437efde61615",
-            "expected_sha256": "3eb9cbeb187058f1c7f1751a77c97413793981d29c6fb2d5c19e437efde61615"
+            "bytes": 306648543,
+            "sha256": "03c9ac92edbf3db1703c17fd6415a64ec33575e634275a7ad63acf7db712c03f",
+            "expected_sha256": "03c9ac92edbf3db1703c17fd6415a64ec33575e634275a7ad63acf7db712c03f"
           }
         }
       ]

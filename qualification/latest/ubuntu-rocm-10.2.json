@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-02T15:13:35Z",
+  "generated_at": "2026-12-03T12:54:34Z",
   "build": {
-    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip@46644239743",
+    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip@46879095301",
     "artifact": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.2",
-    "sdcpp_tag": "master-1163-5519d71",
-    "upstream_sha": "0915ceba368f3413fd964639d7a23843795b59a9",
+    "sdcpp_tag": "master-1171-5519d71",
+    "upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "46644239743",
+    "run_id": "46879095301",
     "run_attempt": "1"
   },
   "overall": "fail",
@@ -61,7 +61,7 @@
           "details": {
             "binary": "libggml-hip.so",
             "exists": true,
-            "bytes": 1350819856
+            "bytes": 1350940560
           }
         },
         {
@@ -70,11 +70,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 23963,
+          "duration_ms": 24354,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
-            "bytes_scanned": 1350819856,
+            "bytes_scanned": 1350940560,
             "bundle_magic_count": 141,
             "expected_count": 24,
             "present_count": 24,
@@ -165,7 +165,7 @@
                 "missing": [],
                 "extra": [],
                 "entry_count_uniform": true,
-                "bundle_magic_count": 11
+                "bundle_magic_count": 14
               }
             }
           }
@@ -204,7 +204,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 3,
           "error": null,
           "details": {
             "binaries_scanned": 25,
@@ -277,11 +277,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 130,
+          "duration_ms": 115,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 22389,
+            "help_bytes": 22387,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -295,9 +295,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "0915ceba368f3413fd964639d7a23843795b59a9",
-            "binary_version": "master-1163-0915ceb",
-            "binary_commit": "0915ceb"
+            "expected_upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
+            "binary_version": "master-1171-f93d45b",
+            "binary_commit": "f93d45b"
           }
         },
         {
@@ -336,14 +336,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3697,
+          "duration_ms": 3211,
           "error": null,
           "details": {
             "entries": 39,
             "missing": [],
-            "bytes": 305974187,
-            "sha256": "b7886366e8f728e6f5f33f63c7a254b550eef318d5e8f5f128eaef60803d564a",
-            "expected_sha256": "b7886366e8f728e6f5f33f63c7a254b550eef318d5e8f5f128eaef60803d564a"
+            "bytes": 305959364,
+            "sha256": "8917f9d4074ee0ac0a198539f4babf754f0b7057c94c0da918937407b096c699",
+            "expected_sha256": "8917f9d4074ee0ac0a198539f4babf754f0b7057c94c0da918937407b096c699"
           }
         }
       ]
@@ -353,7 +353,9 @@
     "blocked_by": [
       "tier1 missing"
     ],
-    "version_blocked_by": []
+    "version_blocked_by": [
+      "win: tier1 missing"
+    ]
   },
   "gfx": {
     "requested": [
