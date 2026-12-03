@@ -2,15 +2,12 @@
 """
 Which release assets make up each backend family, and whether a family is complete.
 
-A family is a set of archives that only makes sense together: the eight CUDA
-architectures on Linux x64 and Windows x64 plus the sm_121 (GB10) Linux arm64
-build, the CPU builds for Linux and Windows, and so on. Windows Vulkan and the
-all-architecture Windows CUDA 12 build (with its runtime zip) are families of
-their own, so a failure there never withholds the Linux builds. Each family ships as a complete set or not at all, so a consumer never
-finds half of one. Families are independent of each other, and each ROCm
-version is a family of its own -- a consumer downloads exactly one ROCm
-version, so a gap in 10.2 is no reason to withhold a good 10.0. What must stay
-together is the Windows + Linux pair within a version.
+A family is a set of archives that only makes sense together. Each CUDA SM
+target (including sm_all) is its own family across Linux x64, Linux arm64 and
+Windows x64. Each ROCm version is its own Windows + Linux family. Windows
+Vulkan and the legacy Windows CUDA 12 build (with its runtime zip) are also
+independent families. Each family ships as a complete set or not at all;
+a gap in one family never withholds another.
 
 The rules live here, in one place, because two jobs need them:
 
@@ -32,7 +29,8 @@ The rules live here, in one place, because two jobs need them:
                  rocm_complete, gaps (the incomplete families) and
                  rocm_archives (the ROCm archives the release holds).
 
-Keep the lists in step with the build matrices in build.yml.
+The CUDA build matrices are generated from CUDA_ARCHS below, so release
+completeness checks and the builds cannot drift apart.
 
 Usage:
     python3 release_assets.py check-dir --dir artifact --branch master \
@@ -52,16 +50,46 @@ import sys
 NOTES_MARKER = "<details open>"
 # What the release job lists in checksums.txt.
 ARCHIVE_SUFFIXES = (".zip", ".tar.xz")
-CUDA_ARCHS = ["sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100", "sm_120", "sm_121"]
+
+# Blackwell needs the architecture-specific targets for FP4 tensor cores.
+# sm_all contains native device code for every supported SM, as in llama.cpp.
+CUDA_SINGLE_ARCHS = {
+    "sm_75": "75",
+    "sm_80": "80",
+    "sm_86": "86",
+    "sm_89": "89",
+    "sm_90": "90",
+    "sm_100": "100",
+    "sm_120": "120a",
+    "sm_121": "121a",
+}
+CUDA_ARCHS = {
+    **CUDA_SINGLE_ARCHS,
+    "sm_all": ";".join(f"{arch}-real" for arch in CUDA_SINGLE_ARCHS.values()),
+}
+
+
+def cuda_matrix(pull_request=False):
+    return {"include": [
+        {"sm": sm, "cmake_arch": arch}
+        for sm, arch in CUDA_ARCHS.items()
+        if not pull_request or sm == "sm_all"
+    ]}
+
+
+def cuda_assets(branch, short, sm):
+    p = f"sd-{branch}-{short}"
+    return {
+        "Linux x64": f"{p}-ubuntu-cuda-{sm}-x64.tar.xz",
+        "Linux arm64": f"{p}-ubuntu-cuda-{sm}-arm64.tar.xz",
+        "Windows x64": f"{p}-windows-cuda-{sm}-x64.zip",
+    }
 
 
 def families(branch, short, rocm_versions):
     p = f"sd-{branch}-{short}"
-    cuda = []
-    for sm in CUDA_ARCHS:
-        cuda += [f"{p}-ubuntu-cuda-{sm}-x64.tar.xz", f"{p}-windows-cuda-{sm}-x64.zip"]
-    cuda.append(f"{p}-ubuntu-cuda-sm_121-arm64.tar.xz")
-    out = {"cuda": cuda}
+    out = {f"cuda-{sm}": list(cuda_assets(branch, short, sm).values())
+           for sm in CUDA_ARCHS}
     for version in rocm_versions:
         out[f"rocm-{version}"] = [f"{p}-bin-win-rocm-{version}.0-x64.zip",
                                   f"{p}-bin-Linux-Ubuntu-24.04-x86_64-rocm-{version}.0.zip"]
