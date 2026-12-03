@@ -16,8 +16,7 @@ download the build job's artifact by name; the release job downloads it again
 and uploads it under the same name, never repacking or merging anything into
 it. If any step in between ever changed the bytes -- a re-pack, a merge, a
 corrupted transfer -- the SHA-256 would no longer match and the archive's ROCm
-version would be withheld. (lemonade-sdk/llama.cpp calls the same check T0.11,
-in check_post_merge.py.)
+version would be withheld.
 
 The file is opened inside the check, so an archive that cannot be read is
 recorded as a FAIL instead of crashing the script and leaving no result.

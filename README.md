@@ -34,7 +34,7 @@ The builds include code for gfx1010, gfx1011, gfx1012, gfx1030–gfx1036, gfx110
 
 ### 2. Download a build
 
-From the [latest release](https://github.com/lemonade-sdk/stable-diffusion.cpp/releases/latest), pick one ROCm version and download your OS's zip:
+On the [Releases](https://github.com/lemonade-sdk/stable-diffusion.cpp/releases) page, open the newest release that lists ROCm downloads. Not every release has them: when a ROCm version does not pass its checks, the release says so under "Not in this release". Pick one ROCm version and download your OS's zip:
 
 - Windows: `sd-master-<commit>-bin-win-rocm-<version>-x64.zip`
 - Linux: `sd-master-<commit>-bin-Linux-Ubuntu-24.04-x86_64-rocm-<version>.zip` (Ubuntu 24.04 or newer)

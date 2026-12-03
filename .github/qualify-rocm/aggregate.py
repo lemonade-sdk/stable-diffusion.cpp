@@ -20,9 +20,9 @@ Within one archive, both tiers must have reported and neither may have failed:
   - the static checks (Tier 0) must be present and must pass. The release
     job's own final-archive check (T0.12) is filed under Tier 0 too, but on its
     own it does not count as Tier 0 having reported: the Tier 0 job must have.
-  - the GPU checks (Tier 1) must be present and must pass. Unlike
-    lemonade-sdk/llama.cpp, a missing Tier 1 blocks: an offline GPU runner
-    withholds the ROCm version rather than shipping it untested.
+  - the GPU checks (Tier 1) must be present and must pass. A missing Tier 1
+    blocks: an offline GPU runner withholds the ROCm version rather than
+    shipping it untested.
   - with --require-final, the final-archive check (T0.12) must be present too,
     so an archive whose bytes were never compared with the tested ones cannot
     ship.
@@ -239,9 +239,11 @@ def main():
 
     records = []
     for (os_name, rocm_version), group in sorted(grouped.items()):
+        # The attempt writing the record, which is also the attempt its feed row names.
         record = report.merge_fragments(group, extra_meta={
             "sdcpp_tag": args.tag,
             "artifact": published_name(args.tag, os_name, rocm_version),
+            "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         })
         promote, reasons = decide(record, args.require_final)
         record["promoted"] = promote
@@ -330,8 +332,8 @@ def main():
             handle.write(f"blocked_rocm_versions={' '.join(blocked)}\n")
 
     if blocked:
-        print(f"::error::ROCm {', '.join(blocked)} did not qualify and will be "
-              "dropped from this release. Other ROCm versions and every other "
+        print(f"::error::ROCm {', '.join(blocked)} did not qualify, so this run "
+              "does not upload them. Other ROCm versions and every other "
               "backend are unaffected.")
     if args.fail_on_no_promote and blocked:
         sys.exit(1)

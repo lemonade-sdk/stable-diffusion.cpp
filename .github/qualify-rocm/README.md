@@ -5,10 +5,7 @@ Verification of the ROCm archives this repository publishes. Driven from
 against a downloaded release asset, which is the easiest way to understand what
 any of them does.
 
-The design follows [lemonade-sdk/llama.cpp](https://github.com/lemonade-sdk/llama.cpp/tree/lemonade/.github/qualify-rocm)
-so both repositories behave the same way and feed the same dashboard. Test ids
-are this repository's own, numbered from T0.1 and T1.1; they do not share
-meanings with llama.cpp's.
+Test ids are numbered from T0.1 and T1.1 in the order the checks run.
 
 ## Why this exists
 
@@ -42,9 +39,9 @@ archive. That is what this suite is for.
 | ROCm math libraries (hipBLAS, hipBLASLt, rocBLAS) | not bundled | not bundled |
 
 The math libraries come from the user's ROCm install, which Lemonade sets up
-automatically (`rocm[libraries,device-<gfx>]`), exactly as for
-lemonade-sdk/llama.cpp. Without them sd-server cannot start at all: on Windows
-it exits with `0xC0000135` ("DLL not found") before printing a line.
+automatically (`rocm[libraries,device-<gfx>]`). Without them sd-server cannot
+start at all: on Windows it exits with `0xC0000135` ("DLL not found") before
+printing a line.
 
 The Windows HIP runtime is bundled because Windows searches a program's own
 folder for DLLs before anything else, so the bundled copy wins over the older
@@ -59,9 +56,11 @@ sd-server against that driver copy instead crashes it with an access violation
 | Tier 0 — static checks | standard GitHub runners (`ubuntu-24.04`, `windows-2025`) | yes, affected ROCm version only |
 | Tier 1 — GPU inference | self-hosted Strix Halo (gfx1151) machines, Windows and Linux | yes, affected ROCm version only |
 
-Both tiers run on every trigger — the nightly schedule, manual runs and pull
-requests. The one exception is that Tier 1 is skipped for a pull request opened
-from a fork, so code from outside this repository never runs on the self-hosted
+Both tiers run on every pull request and manual run, and on every release run
+that builds ROCm; a release run whose release already holds every ROCm version
+builds and qualifies none (see [Release runs with nothing new](#release-runs-with-nothing-new)).
+The one exception is that Tier 1 is skipped for a pull request opened from a
+fork, so code from outside this repository never runs on the self-hosted
 machines.
 
 Each tier runs one job per published archive — two operating systems by three
@@ -74,10 +73,11 @@ Vulkan, CUDA, Metal), publish as normal. The release job then exits non-zero so
 the gap is noticed.
 
 A version ships only when, for both of its archives, Tier 0 and Tier 1 both
-reported and neither failed, and the final-archive check (T0.12) passed. Unlike
-lemonade-sdk/llama.cpp, a Tier 1 that never reported — the GPU runner was
-offline, or ROCm failed to install — blocks the version rather than letting it
-ship untested. A `warn` never blocks.
+reported and neither failed, and the final-archive check (T0.12) passed. A
+Tier 1 that never reported — the GPU runner was offline, or ROCm failed to
+install — blocks the version rather than letting it ship untested. A `warn`
+never blocks. The release job waits for Tier 1, so while the GPU runners are offline the whole
+release waits too.
 
 On a pull request nothing is published at all, so there is no aggregate step to
 pass judgement. Each job therefore fails on its own as soon as a check fails —
@@ -258,21 +258,42 @@ release we support provides (Ubuntu 24.04, glibc 2.39). The check passes today
 and would fail if the build job's runner image moved to a newer Linux without
 that decision being made deliberately.
 
-### Nightlies with nothing new
+### Release runs with nothing new
 
 The release tag is `master-<upstream commit count>-<fork commit>`, so it only
-changes when upstream stable-diffusion.cpp or this repository changes. A nightly
-first checks whether the release for its tag already holds every backend family
-and `checksums.txt`; if it does, the whole run is skipped, and only a
-`last_check` of `"unchanged"` is written to the feed. If the release is missing
-anything — say ROCm 10.2 was withheld the night before — the nightly rebuilds,
-re-qualifies, and uploads only the archives that are missing. An archive already
-in a release is never replaced, because Lemonade may already be pinned to it.
-`checksums.txt` is rebuilt from GitHub's own digests on every run. When the run
-re-qualifies an archive that is still withheld, its qualification record is
-replaced with the new one (an archive whose build produced no report this run
-keeps its previous record); the record of an archive that shipped is never
-touched.
+changes when upstream stable-diffusion.cpp or this repository changes. A release
+run (the nightly, or a manual run with `create_release`) first checks whether the
+release for its tag already holds every backend family, its notes, and
+`checksums.txt`; if it does, the whole run is skipped, and only a `last_check`
+of `"unchanged"` is written to the feed. If only every ROCm version is there —
+say the Metal build failed the night before — the run rebuilds the other
+families but builds and qualifies no ROCm archive, and again only `last_check`
+changes in the feed. If a ROCm version is missing — say ROCm 10.2 was
+withheld — the run rebuilds and re-qualifies every ROCm version, and uploads
+only the archives that are missing; its feed rows for the versions already in
+the release say `already_published`. A run that does not release (a pull
+request, or a manual run without `create_release`) always builds and qualifies
+everything. A family this run dropped, or a ROCm version that did not
+re-qualify, fails the release job only when the release does not already hold
+it from an earlier run.
+
+A run only adds to a release: an asset already in it is never replaced or
+deleted, because Lemonade may already be pinned to its digest. Only an upload
+that never completed is removed. Each archive's qualification record is
+uploaded just before the archive, and only with it, so a withheld archive gets
+no record in the release; the feed has every run's records, pass or fail. A
+record an earlier run already attached is kept, with a warning, even when this
+run ships its archive. `checksums.txt` lists each archive with GitHub's own
+SHA-256 digest of it. It is uploaded once, by the run after which the release
+holds every backend family, and never replaced. A release without it counts as
+incomplete; one that does not match its archives only gets a warning, because
+no run could fix it. The release notes are written last, from the assets the
+release really holds, even when the upload failed part way, and link a ROCm
+version only when both of its archives are there. A release whose notes were
+never written, which has only the one-line summary, counts as incomplete, so
+the next release run writes them. Two release runs on the same tag take turns,
+but GitHub keeps only one waiting: a third cancels the waiting run's release
+job, which then uploads nothing; its feed rows are still published.
 
 ## Running by hand
 
@@ -319,11 +340,13 @@ the three lines above. Setting the variable around `tier1_gpu.py` does nothing,
 because the script deliberately removes it (and the other settings listed in
 `FOREIGN_ROCM_ENV`) before starting sd-server.
 
-Each run writes a `qualification-<archive>.json` record that is attached to the
-release. It lists which gfx targets the archive contains code for, which of them
-were actually tested on hardware, and the result of every check — so questions
-like "was this gfx target ever verified in that build?" stay answerable long after
-the CI logs have expired.
+Each run writes a `qualification-<archive>.json` record, which is attached to
+the release together with the archive when the archive ships, unless an earlier
+run already attached one of that name; the feed always has this run's. It lists
+which gfx targets the archive contains code for, which of them were actually
+tested on hardware, and the result of every check — so questions like "was this
+gfx target ever verified in that build?" stay answerable long after the CI logs
+have expired.
 
 ## Published feed
 
@@ -331,7 +354,7 @@ The release job's records are also published, pass or fail, to the
 `qualification-data` branch by `publish_qualification.py`, so a dashboard can
 follow the history of every run without reading each release. An archive whose
 build failed gets a placeholder row, so a missing archive shows up as a failure
-rather than a gap, and a nightly skipped for lack of changes is recorded too.
+rather than a gap, and a release run with nothing new to build is recorded too.
 The layout and every field are described in [FEED.md](FEED.md).
 
 ## Files
@@ -346,7 +369,7 @@ The layout and every field are described in [FEED.md](FEED.md).
 | `archive.py` | unpacks an archive the way a user's unzip would |
 | `report.py` | the fragment and record format every tier writes |
 | `aggregate.py` | merges fragments per archive and decides which ROCm versions ship |
-| `release_assets.py` | which assets make up each backend family; used to drop incomplete families and to skip unchanged nightlies |
+| `release_assets.py` | which assets make up each backend family; used to drop incomplete families and to skip what a release already holds |
 | `release_notes.py` | renders the release notes from the attached assets |
 | `publish_qualification.py` | writes the `qualification-data` feed |
 
