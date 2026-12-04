@@ -3,9 +3,9 @@
 Write the release notes from the assets actually attached to the release, so a
 family that was withheld gets no link and is listed under "Not in this release".
 
-The layout follows lemonade-sdk/llama.cpp's release notes: the summary in an
-open <details> block, then a table per Linux architecture (package, the oldest
-Ubuntu it starts on, download links), a list for Windows, and a list for macOS.
+The layout: the summary in an open <details> block, then a table per Linux
+architecture (package, the oldest Ubuntu it starts on, download links), a list
+for Windows, and a list for macOS.
 
 The notes are written AFTER the upload, from the release's real asset list,
 rather than from the files this run meant to upload. A nightly may be filling
@@ -26,6 +26,8 @@ import re
 LINUX_X64_RUNS_ON = "Ubuntu 24.04 or newer"
 CUDA_X64_RUNS_ON = "Ubuntu 22.04 or newer"
 CUDA_ARM64_RUNS_ON = "Ubuntu 24.04 or newer"
+# Every run's ROCm qualification results, including the versions a release does not hold.
+ROCM_DASHBOARD = "https://lemonade-sdk.github.io/rocm-readiness/"
 
 
 def render(tag, repo, names, rocm_versions, summary):
@@ -90,7 +92,7 @@ def render(tag, repo, names, rocm_versions, summary):
         windows.append(f"- CUDA: {' | '.join(win_cuda)}")
 
     missing = [f"- ROCm {v}.0: did not build, or did not pass the release checks. The "
-               "attached `qualification-*.json` records list the failing checks."
+               f"[ROCm qualification dashboard]({ROCM_DASHBOARD}) lists the failing checks."
                for v in rocm if v not in paired]
     if not any("-cuda-sm_" in n for n in names):
         missing.append("- CUDA (per-architecture builds): at least one CUDA architecture failed "

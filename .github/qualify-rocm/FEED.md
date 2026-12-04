@@ -6,17 +6,14 @@ external dashboard can poll. This file is that contract. A copy is kept on the
 branch as `qualification/SCHEMA.md`, refreshed on every publish, so the data and
 its description never drift apart. Treat it as versioned (`schema_version`).
 
-The layout and field names match the
-[lemonade-sdk/llama.cpp feed](https://github.com/lemonade-sdk/llama.cpp/blob/qualification-data/qualification/SCHEMA.md),
-so one dashboard can read both. Where the two repositories' archives really
-differ, the values differ too;
-[Differences from the llama.cpp feeds](#differences-from-the-llamacpp-feeds)
-lists every one.
+The layout and field names are shared with the other lemonade-sdk ROCm
+qualification feeds, so one dashboard (https://lemonade-sdk.github.io/rocm-readiness/,
+repo lemonade-sdk/rocm-readiness) reads all of them.
 
 ## Why a branch and not the releases
 
-The records are already attached to each release, but that copy cannot serve a
-dashboard:
+A shipped archive's record is also attached to the release, but that copy
+cannot serve a dashboard:
 
 - A release only holds what shipped. The dashboard needs every run, including
   the ones whose ROCm archives were withheld.
@@ -57,8 +54,8 @@ and what a bug report names. Rows from the same run share `run_id`; group on it
 to show a run as a whole.
 
 Every archive the run was meant to build gets a row, including one whose build
-failed (see [Placeholder rows](#placeholder-rows)). A run that built anything
-therefore always has six rows.
+failed (see [Placeholder rows](#placeholder-rows)). A run that built any ROCm
+archive therefore always has six rows.
 
 ## `build_id` and re-runs
 
@@ -68,7 +65,7 @@ build_id = "<run_id>.<attempt>-<os>-rocm-<rocm_version>"   e.g. 45012345678.2-wi
 ```
 
 The second form is used only for a re-run that built a different tag than the
-rows already in the feed for that run (see below).
+newest rows already in the feed for that run (see below).
 
 Unique per archive per run. Publishing is an upsert keyed on `build_id`. A
 re-run of a run keeps its `run_id`, so it replaces that run's rows and its
@@ -78,27 +75,34 @@ the same tag and the re-run did not upload it again (it cannot replace a
 published asset), the earlier attempt's row and report are kept, because they
 describe the bytes users actually download. This needs the earlier attempt's
 own feed publish to have succeeded; if it did not, the re-run's row is
-published with `published: false`.
+published with `published: false`, or, when the release already holds every
+ROCm version, the re-run builds none and adds no row.
 
 "Re-run all jobs" resolves upstream again, so if upstream moved in the
 meantime the re-run builds a different tag (and, if it passes, a new release).
 Its rows then use `<run_id>.<attempt>-…` instead of replacing the rows of the
-tag the earlier attempt built, so both stay in `index.json`. "Re-run failed
-jobs" keeps the earlier attempt's resolved commit, so it never changes the tag.
-`run_attempt` records which attempt published the rows. A new run has a new
-`run_id` and adds new rows.
+tag the earlier attempt built, so both stay in `index.json`. The comparison is
+with the newest earlier attempt's rows: a later attempt that built the same tag
+replaces them, and one that built yet another tag gets `<run_id>.<attempt>-…`
+rows of its own. "Re-run failed jobs" keeps the earlier attempt's resolved
+commit, so it never changes the tag. `run_attempt` records which attempt
+published the rows. A new run has a new `run_id` and adds new rows.
 
 ## Which runs appear
 
 Runs of `.github/workflows/build.yml` whose `release` job runs: the scheduled
 nightly runs, and manual runs with `create_release` ticked. Pass or fail, every
 one of them is published. The records normally come from the `release` job; if
-it stopped before writing them, `publish-qualification` builds them from the
-Tier 0 and Tier 1 reports instead.
+it stopped before writing them, or a newer run on the same tag cancelled it
+while it waited, `publish-qualification` builds them from the Tier 0 and Tier 1
+reports instead.
 
-A nightly whose release tag is already fully published builds nothing (see
-[`last_check`](#last_check)). It adds no rows, but it does update `last_check`,
-so "nothing changed upstream" can be told apart from "the nightly did not run".
+A release run whose release tag already holds every ROCm version builds no ROCm
+archive (see [`last_check`](#last_check)). It adds no rows, but it does update
+`last_check`, so "nothing changed upstream" can be told apart from "the nightly
+did not run". That covers a release that is complete, and one that is missing
+only non-ROCm archives (say the Metal build failed), its notes, or
+`checksums.txt`: the run then rebuilds only the other families.
 
 Not in the feed:
 
@@ -115,14 +119,14 @@ Not in the feed:
   "repo": "lemonade-sdk/stable-diffusion.cpp",
   "updated_at": "2026-11-23T14:52:10Z",       // the most recent generated_at of any row
   "last_check": {                               // what the most recent run decided
-    "status": "unchanged",                      // built | unchanged
+    "status": "built",                          // built | unchanged
     "tag": "master-1106-abc1234",
     "upstream_sha": "532d2c15c430a785a712b2d94281f04e733008a4",
-    "run_id": "45099999999",
+    "run_id": "45012345678",
     "run_attempt": 1,
-    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/45099999999",
+    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/45012345678",
     "event": "schedule",
-    "checked_at": "2026-11-24T12:18:40Z"
+    "checked_at": "2026-11-23T14:52:25Z"
   },
   "builds": [                                   // newest run (highest run_id) first
     // ... the other rows of run 45012345678 ...
@@ -148,6 +152,7 @@ Not in the feed:
       "qualified": false,
       "version_qualified": false,
       "published": false,
+      "already_published": false,
       "overall": "fail",
       "tier0": "missing",                       // should have run, but there was no archive
       "tier1": "missing",
@@ -186,6 +191,7 @@ Not in the feed:
                                                 // release job requires, so it was never cleared to ship
       "version_qualified": false,               // its Windows counterpart has no record
       "published": false,                       // so ROCm 10.2 was withheld from master-1106-abc1234
+      "already_published": false,
       "overall": "fail",
       "tier0": "pass",
       "tier1": "pass",
@@ -226,6 +232,7 @@ Not in the feed:
                                                 // Tier 1 and T0.12. Not whether it shipped.
       "version_qualified": true,                // both archives of ROCm 10.1 exist and qualified
       "published": true,                        // this run attached it to the release
+      "already_published": false,               // true: an earlier run had already attached it
       "overall": "pass",                        // pass | warn | fail; fail exactly when qualified is false
       "tier0": "pass",                          // pass | warn | fail | missing
       "tier1": "pass",                          // pass | warn | fail | missing
@@ -249,8 +256,8 @@ Not in the feed:
 - **`results`** has one entry per test: T0.1–T0.12 and T1.1–T1.6, as listed in
   [README.md](README.md). A test id added to the suite later appears here as
   soon as it runs, so the failure-frequency and heatmap views can be built from
-  `index.json` alone. A retired test stops appearing in new rows and keeps its
-  value in older ones; its id is never reused. The values:
+  `index.json` alone. Removing or renumbering a test changes existing keys, so
+  it comes with a `schema_version` bump. The values:
   - `pass`: the check ran and passed.
   - `fail`: the check ran and found a problem. It blocks the archive only if
     the test is gating; T1.5 never blocks.
@@ -280,10 +287,14 @@ Not in the feed:
   recorded no decision.
 - **`published`** says whether this run attached this archive to the release
   `tag`. It can be `false` even when `version_qualified` is `true`: an upload
-  can fail, and a nightly filling the gaps of an incomplete release never
-  replaces an archive that release already holds, so it reports `false` for
-  those. `published` describes what this run shipped, not what the release
-  holds today.
+  can fail, and a run filling the gaps of an incomplete release never replaces
+  an archive that release already holds. `published` describes what this run
+  shipped, not what the release holds today.
+- **`already_published`** is `true` when an earlier run had already attached an
+  archive of the same name to the release `tag`, so this run did not upload its
+  own, also when its release job stopped before uploading anything; `published`
+  is then `false`. The release holds the earlier run's bytes, which that run's
+  own row (with `published: true`) describes if that run reached the feed.
 - **`overall`** is `fail` exactly when `qualified` is `false`. Otherwise it is
   the worst result of the gating tests that ran: `warn` if any of them warned,
   else `pass`.
@@ -334,7 +345,8 @@ In a placeholder row:
   `missing` in the rare case the archive reached the release job's final-archive
   check but the check itself could not run, e.g. its metadata was lost);
   `tier0` and `tier1` are `missing`; `qualified`, `version_qualified` and
-  `published` are `false`; and `overall` is `fail`;
+  `published` are `false`; `already_published` is `true` only when an earlier
+  run had already put that archive in the release; and `overall` is `fail`;
 - `blocked_by` follows `build_result`: `build failed`, `build cancelled`,
   `build skipped`, or `no report` when the build passed or its result is
   `unknown`;
@@ -347,16 +359,16 @@ The first row of the [`index.json`](#example-indexjson) example is a placeholder
 
 ### `last_check`
 
-A top-level object, not a row: what the most recent nightly or release run
-decided.
+A top-level object, written before `builds`, not a row: what the most recent
+release run decided.
 
-- **`status`** is `built` when the run built and qualified archives (its rows
-  are in `builds`), and `unchanged` when a nightly found the release for its tag
-  already holding every backend family and built nothing. The tag only changes
-  when upstream stable-diffusion.cpp or this repository changes, so a run of
-  `unchanged` nights means nothing new has landed upstream.
+- **`status`** is `built` when the run built and qualified ROCm archives (its
+  rows are in `builds`), and `unchanged` when a release run found the release
+  for its tag already holding every ROCm version and built no ROCm archive. The
+  tag only changes when upstream stable-diffusion.cpp or this repository
+  changes, so a run of `unchanged` nights means nothing new has landed upstream.
 - **`tag`** and **`upstream_sha`** are what that run resolved — for an
-  `unchanged` night, the release that was already complete.
+  `unchanged` run, the release that already held every ROCm version.
 - **`run_id`**, **`run_attempt`**, **`run_url`**, **`event`** identify the run;
   **`checked_at`** is when it published.
 
@@ -383,7 +395,11 @@ The `qualification-<archive>.json` record exactly as `aggregate.py` wrote it (`k
 - the `gfx` audit, and
 - `tiers` with every test.
 
-The same content is attached to the release. Its own `build.build_id` (`<artifact>@<run_id>`) differs from the feed's `build_id`; use the feed's.
+The release normally holds this record next to each archive it shipped,
+uploaded together with the archive. If an earlier run had already attached a
+record of that name, it is kept and may describe a different build; the record
+here is authoritative. A withheld archive's record is only here.
+The record's own `build.build_id` (`<artifact>@<run_id>`) differs from the feed's `build_id`; use the feed's.
 
 For a placeholder row it is a placeholder (`kind: "qualification_placeholder"`) with the same top-level fields:
 - `build` metadata,
@@ -403,45 +419,25 @@ placeholder is written here too, so a tile shows a failing build instead of the
 last good one. It is replaced only by a record from the same run or a newer one
 (a higher `run_id`), so re-running an old run cannot move it backwards.
 
-## Differences from the llama.cpp feeds
-
-This feed has one archive per ROCm version, like lemonade-sdk/llama.cpp's, with
-ROCm's math libraries installed separately by the user. Everything else in a row
-means the same as there, except:
-
-| Field | this repository | lemonade-sdk/llama.cpp | lemonade-sdk/llamacpp-rocm |
-|---|---|---|---|
-| `schema_version` | `2` | `2` | `1` (same row shape) |
-| `build_id` | `<run_id>-<os>-rocm-<rocm_version>` | same | `<run_id>-<os>-rocm-<gfx_family>` |
-| rows per run | 6 | 8 | 20 |
-| `tag` | `master-<count>-<fork commit>`; set on every row | llama.cpp build number; set on every row | its own release tag; `null` unless `published` |
-| `artifact` | the release asset name (`sd-master-<fork commit>-…`) | the release name | the untagged CI name unless `published` |
-| `os` | `win` \| `ubuntu` | `win` \| `ubuntu` | `windows` \| `ubuntu` |
-| `rocm_version` | `10.0` \| `10.1` \| `10.2` | `7.14` \| `10.0` \| `10.1` \| `10.2` | full nightly, e.g. `10.3.0a20261102` |
-| `results` keys | T0.1–T0.12, T1.1–T1.6 — this repository's own ids | T0.1–T0.8, T0.11, T0.12, T1.1–T1.5 | T0.1–T0.3, T0.5–T0.9, T0.11, T0.13, T1.1–T1.6 |
-| missing Tier 1 | blocks (`tier1 missing`) | does not block | blocks |
-| final-archive check | T0.12; missing blocks | T0.11; missing does not block | T0.11; missing blocks |
-| `hardware_validated` | `true` only when T1.3 confirmed the GPU | `true` whenever Tier 1 ran | `true` whenever Tier 1 ran |
-| `last_check` | yes | — | — |
-| placeholder `gfx` | all zero | all zero | requested targets, all in `missing` |
-
-Test ids are per repository: the same id names different checks in different
-feeds (T0.11 is the final-archive check in llama.cpp and the bundled HIP runtime
-check here). Compare checks across repositories by name, not by id.
-
 ## Versioning and growth
 
-Bump `schema_version` on any breaking change to `index.json` or the row shape.
-Adding a field is not breaking (`last_check` was added without a bump). The
-dashboard should read `schema_version` and show a notice, rather than break, on
-a version it does not know.
+Bump `schema_version` on any breaking change to `index.json` or the row shape,
+or when an existing value changes meaning. Removing or renumbering a test
+changes existing keys, so it comes with a `schema_version` bump. Adding a field
+is not breaking. The dashboard should read `schema_version` and show a notice,
+rather than break, on a version it does not know.
+
+A feed written by an older `schema_version` is not mixed with newer rows: the
+first publish of a new version starts a fresh `index.json`, `reports/` and
+`latest/`. The old files stay in the branch's git history. A publish whose
+`schema_version` is older than the feed's writes nothing and fails.
 
 The `schema_version` inside each record under `reports/` and `latest/` is a
 separate number. It versions the record written by `aggregate.py` (`report.py`
 sets it), not `index.json`, so the two do not have to match and change
 independently.
 
-`index.json` grows by six rows per run that builds, and by nothing on a night
-when upstream did not change. That is comfortable to poll for a long time,
-especially compressed. If it ever is not, older rows will move into per-month
-files under a new `schema_version`.
+`index.json` grows by six rows per run that builds ROCm archives, and by nothing
+on a run whose release already held every ROCm version. That is comfortable to
+poll for a long time, especially compressed. If it ever is not, older rows will
+move into per-month files under a new `schema_version`.

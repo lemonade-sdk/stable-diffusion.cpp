@@ -3,13 +3,15 @@
 Shared reporting for the ROCm build-qualification suite.
 
 Every tier emits a JSON *fragment* with an identical schema; `aggregate.py`
-merges the fragments for one artifact into a single qualification record that
-is attached to the GitHub release.
+merges the fragments for one artifact into a single qualification record, which
+is attached to the GitHub release together with the archive when it ships,
+unless an earlier run already attached one of that name.
 
 The schema is deliberately flat and stable so a dashboard could consume it
 later without reshaping:
 
-  - Every test has a stable `id` ("T0.3", "T1.2") that never changes meaning.
+  - Every test has an `id` ("T0.3", "T1.2"); its meaning changes only with a
+    schema_version bump.
   - `status` is always one of the STATUS_* values below.
   - Numbers live under `details` as numbers, never strings.
   - `gating` says whether a FAIL blocks the ROCm family from the release.
@@ -247,7 +249,7 @@ def merge_fragments(fragments, extra_meta=None):
             bucket["tests"].append(test)
             seen.add(test.get("id"))
     # Fragments arrive in file-name order, which put the release job's
-    # post-merge checks first; list every tier's tests by id instead.
+    # final check first; list every tier's tests by id instead.
     for bucket in tiers.values():
         bucket["tests"].sort(key=lambda test: test_order(test.get("id")))
 

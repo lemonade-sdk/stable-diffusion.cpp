@@ -22,7 +22,7 @@ Checks:
                                       sd-cli, sd-server, the stable-diffusion
                                       and ggml libraries, the licences, and on
                                       Windows the bundled HIP runtime.
-  T0.2  HIP code present           -- the file holding the GPU code exists and
+  T0.2  HIP backend present        -- the file holding the GPU code exists and
                                       is large enough to contain it.
   T0.3  gfx target audit           -- that file really contains code for every
                                       gfx target the build asked for.
@@ -46,15 +46,14 @@ Checks:
   T0.10 ROCm dependency resolution -- the ROCm libraries this archive needs
                                       exist in the ROCm a user will install
                                       (needs --rocm-dirs).
-  T0.11 bundled HIP runtime        -- the HIP runtime shipped in the archive is
-                                      byte-identical to that ROCm version's own
-                                      copy (needs --rocm-dirs).
+  T0.11 bundled HIP runtime matches ROCm -- the HIP runtime shipped in the
+                                      archive is byte-identical to that ROCm
+                                      version's own copy (needs --rocm-dirs).
 
 T0.12 (final archive integrity) is emitted separately by check_final.py, which
 runs in the release job on the exact files about to be uploaded.
 
-Test ids are this repository's own: they do not share meanings with lemonade-sdk/llama.cpp's,
-and an id is never reused for a different check.
+Test ids are numbered in the order the checks run.
 
 Usage:
     python3 tier0_static.py --meta meta/qualify-meta-win-rocm-10.1.json \
@@ -124,7 +123,7 @@ BASE_LIBS_LINUX = {
     "libresolv.so.2", "libgomp.so.1",
 }
 # Windows DLLs supplied by the OS or the MSVC redistributable. gdi32 and ntdll
-# are needed by the bundled HIP runtime, which llama.cpp's archives do not ship.
+# are needed by the bundled HIP runtime.
 BASE_DLLS_WIN = ("kernel32", "user32", "gdi32", "advapi32", "ws2_32", "shell32",
                  "ole32", "oleaut32", "bcrypt", "crypt32", "dbghelp", "ntdll",
                  "msvcp140", "vcruntime140", "vcruntime140_1", "msvcrt",
@@ -637,7 +636,7 @@ def check_bundled_runtime(root, os_name, rocm_dirs):
 # Every check this script runs, in order. T0.12 comes from check_final.py.
 TIER0_CHECKS = [
     ("T0.1", "archive contents"),
-    ("T0.2", "HIP code present"),
+    ("T0.2", "HIP backend present"),
     ("T0.3", "gfx target audit"),
     ("T0.4", "CPU backend variants"),
     ("T0.5", "runtime dependency survey"),

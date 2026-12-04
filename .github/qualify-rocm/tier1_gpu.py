@@ -155,8 +155,8 @@ FOREIGN_ROCM_ENV = ("ROCM_PATH", "HIP_PATH", "HIP_DEVICE_LIB_PATH", "HSA_OVERRID
                     "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES",
                     "ROCBLAS_TENSILE_LIBPATH", "HIPBLASLT_TENSILE_LIBPATH")
 
-# Library names that belong to ROCm, for T1.6. Same lists as
-# lemonade-sdk/llamacpp-rocm, minus ggml-hip, which is this archive's own code.
+# Library names that belong to ROCm, for T1.6. ggml-hip is not among them: it is
+# this archive's own code.
 ROCM_LIB_PREFIXES = (
     "libamdhip64", "libhsa-runtime64", "libamd_comgr", "librocblas", "libhipblas",
     "librocsolver", "librocm", "libroctx", "librocprofiler", "libtensilelite",
@@ -185,6 +185,11 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
+def model_is_valid(path):
+    return (os.path.exists(path) and os.path.getsize(path) == MODEL_BYTES
+            and file_sha256(path) == MODEL_SHA256)
+
+
 def ensure_model(cache_dir):
     """Return a verified copy of the test model, downloading it at most once per machine.
 
@@ -199,7 +204,7 @@ def ensure_model(cache_dir):
     path = os.path.join(folder, MODEL_FILE)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(path):
-        if os.path.getsize(path) == MODEL_BYTES and file_sha256(path) == MODEL_SHA256:
+        if model_is_valid(path):
             print(f"Using cached model {path}")
             return path
         print(f"::warning::cached model {path} is corrupt; downloading it again")
@@ -225,6 +230,10 @@ def ensure_model(cache_dir):
             last = exc
             if os.path.exists(part):
                 os.remove(part)
+            # On Windows a copy another job moved into place and is serving cannot be replaced.
+            if model_is_valid(path):
+                print(f"Using the model another job downloaded: {path}")
+                return path
             time.sleep(10 * attempt)
     raise SystemExit(f"::error::could not download the test model: {last}")
 
