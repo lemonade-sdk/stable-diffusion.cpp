@@ -137,7 +137,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake .. -DSD_BUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DSD_BUILD_SHARED_GGML_LIB=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN'
+          cmake .. -DSD_BUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DSD_BUILD_SHARED_GGML_LIB=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' -DSD_OPENSSL=OFF
           cmake --build . --config Release
 
       - name: Get commit hash
@@ -205,7 +205,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake .. -DSD_BUILD_SHARED_LIBS=ON -DSD_VULKAN=ON -DGGML_NATIVE=OFF -DSD_BUILD_SHARED_GGML_LIB=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN'
+          cmake .. -DSD_BUILD_SHARED_LIBS=ON -DSD_VULKAN=ON -DGGML_NATIVE=OFF -DSD_BUILD_SHARED_GGML_LIB=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' -DSD_OPENSSL=OFF
           cmake --build . --config Release
 
       - name: Get commit hash
@@ -321,6 +321,7 @@ jobs:
             -DCMAKE_CUDA_ARCHITECTURES="${cmake_arch}" \
             -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
             -DGGML_NATIVE=OFF \
+            -DSD_OPENSSL=OFF \
             -DSD_BUILD_SHARED_LIBS=ON \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release -j $(nproc)
@@ -416,6 +417,7 @@ jobs:
             -DGGML_CUDA=ON ^
             -DCMAKE_CUDA_ARCHITECTURES=%cmake_arch% ^
             -DGGML_NATIVE=OFF ^
+            -DSD_OPENSSL=OFF ^
             -DSD_BUILD_SHARED_LIBS=ON ^
             -DCMAKE_CXX_FLAGS=/bigobj
           cmake --build build --config Release
@@ -529,6 +531,7 @@ jobs:
             -DCMAKE_CUDA_ARCHITECTURES="${cmake_arch}" \
             -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
             -DGGML_NATIVE=OFF \
+            -DSD_OPENSSL=OFF \
             -DSD_BUILD_SHARED_LIBS=ON \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release -j $(nproc)
@@ -645,7 +648,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake .. -DCMAKE_CXX_FLAGS='/bigobj' -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release ${{ matrix.defines }}
+          cmake .. -DCMAKE_CXX_FLAGS='/bigobj' -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release -DSD_OPENSSL=OFF ${{ matrix.defines }}
           cmake --build .
 
       - name: Get commit hash
@@ -813,6 +816,7 @@ jobs:
             -DSD_HIPBLAS=ON `
             -DSD_BUILD_SHARED_LIBS=ON `
             -DGGML_NATIVE=OFF `
+            -DSD_OPENSSL=OFF `
             -DCMAKE_C_COMPILER="${env:HIP_PATH}\lib\llvm\bin\clang.exe" `
             -DCMAKE_CXX_COMPILER="${env:HIP_PATH}\lib\llvm\bin\clang++.exe" `
             -DCMAKE_HIP_COMPILER="${env:HIP_PATH}\lib\llvm\bin\clang.exe" `
@@ -1007,6 +1011,7 @@ jobs:
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
             -DCMAKE_INSTALL_RPATH='$ORIGIN' \
             -DGGML_NATIVE=OFF \
+            -DSD_OPENSSL=OFF \
             -DSD_BUILD_SHARED_GGML_LIB=ON \
             -DGGML_BACKEND_DL=ON \
             -DGGML_CPU_ALL_VARIANTS=ON \
@@ -1113,6 +1118,7 @@ jobs:
             -DGGML_METAL_USE_BF16=ON \
             -DGGML_METAL_EMBED_LIBRARY=ON \
             -DSD_BUILD_SHARED_LIBS=ON \
+            -DSD_OPENSSL=OFF \
             -DCMAKE_INSTALL_RPATH='@loader_path' \
             -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
             -DCMAKE_BUILD_TYPE=Release
