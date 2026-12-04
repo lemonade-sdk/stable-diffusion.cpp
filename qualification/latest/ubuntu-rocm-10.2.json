@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-03T12:54:34Z",
+  "generated_at": "2026-12-04T12:50:25Z",
   "build": {
-    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip@46879095301",
+    "build_id": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip@47103667816",
     "artifact": "sd-master-5519d71-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.2",
-    "sdcpp_tag": "master-1171-5519d71",
-    "upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
+    "sdcpp_tag": "master-1173-5519d71",
+    "upstream_sha": "95bb623c301d6d7ececcc70c474bec8958afe36f",
     "gfx_target": null,
     "hardware_validated": false,
-    "run_id": "46879095301",
+    "run_id": "47103667816",
     "run_attempt": "1"
   },
   "overall": "fail",
@@ -70,7 +70,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 24354,
+          "duration_ms": 24352,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
@@ -277,7 +277,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 115,
+          "duration_ms": 114,
           "error": null,
           "details": {
             "returncode": 0,
@@ -295,9 +295,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "f93d45bb33bccf15ccfd8df63202b63431c7dc83",
-            "binary_version": "master-1171-f93d45b",
-            "binary_commit": "f93d45b"
+            "expected_upstream_sha": "95bb623c301d6d7ececcc70c474bec8958afe36f",
+            "binary_version": "master-1173-95bb623",
+            "binary_commit": "95bb623"
           }
         },
         {
@@ -336,14 +336,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3211,
+          "duration_ms": 3704,
           "error": null,
           "details": {
             "entries": 39,
             "missing": [],
-            "bytes": 305959364,
-            "sha256": "8917f9d4074ee0ac0a198539f4babf754f0b7057c94c0da918937407b096c699",
-            "expected_sha256": "8917f9d4074ee0ac0a198539f4babf754f0b7057c94c0da918937407b096c699"
+            "bytes": 306010556,
+            "sha256": "bacb862646c2977b15e26ad81e7821e79cc18e8c3610bba5ed28dafbd0d8908c",
+            "expected_sha256": "bacb862646c2977b15e26ad81e7821e79cc18e8c3610bba5ed28dafbd0d8908c"
           }
         }
       ]
