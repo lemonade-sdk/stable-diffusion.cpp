@@ -75,7 +75,8 @@ the same tag and the re-run did not upload it again (it cannot replace a
 published asset), the earlier attempt's row and report are kept, because they
 describe the bytes users actually download. This needs the earlier attempt's
 own feed publish to have succeeded; if it did not, the re-run's row is
-published with `published: false`.
+published with `published: false`, or, when the release already holds every
+ROCm version, the re-run builds none and adds no row.
 
 "Re-run all jobs" resolves upstream again, so if upstream moved in the
 meantime the re-run builds a different tag (and, if it passes, a new release).
@@ -293,7 +294,7 @@ Not in the feed:
   archive of the same name to the release `tag`, so this run did not upload its
   own, also when its release job stopped before uploading anything; `published`
   is then `false`. The release holds the earlier run's bytes, which that run's
-  own row (with `published: true`) describes.
+  own row (with `published: true`) describes if that run reached the feed.
 - **`overall`** is `fail` exactly when `qualified` is `false`. Otherwise it is
   the worst result of the gating tests that ran: `warn` if any of them warned,
   else `pass`.

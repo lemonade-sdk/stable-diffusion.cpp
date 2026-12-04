@@ -287,8 +287,8 @@ run ships its archive. `checksums.txt` lists each archive with GitHub's own
 SHA-256 digest of it. It is uploaded once, by the run after which the release
 holds every backend family, and never replaced. A release without it counts as
 incomplete; one that does not match its archives only gets a warning, because
-no run could fix it. The release notes are written last, from the assets the
-release really holds, even when the upload failed part way, and link a ROCm
+no run could fix it. The release notes are written after the archives, from
+the assets the release really holds, even when the upload failed part way, and link a ROCm
 version only when both of its archives are there. A release whose notes were
 never written, which has only the one-line summary, counts as incomplete, so
 the next release run writes them. Two release runs on the same tag take turns,

@@ -249,7 +249,7 @@ def merge_fragments(fragments, extra_meta=None):
             bucket["tests"].append(test)
             seen.add(test.get("id"))
     # Fragments arrive in file-name order, which put the release job's
-    # post-merge checks first; list every tier's tests by id instead.
+    # final check first; list every tier's tests by id instead.
     for bucket in tiers.values():
         bucket["tests"].sort(key=lambda test: test_order(test.get("id")))
 
