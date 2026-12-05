@@ -1,27 +1,48 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-04T12:50:25Z",
+  "generated_at": "2026-12-05T13:12:13Z",
   "build": {
-    "build_id": "sd-master-5519d71-bin-win-rocm-10.0.0-x64.zip@47103667816",
-    "artifact": "sd-master-5519d71-bin-win-rocm-10.0.0-x64.zip",
+    "build_id": "sd-master-711e3f3-bin-win-rocm-10.0.0-x64.zip@47518168233",
+    "artifact": "sd-master-711e3f3-bin-win-rocm-10.0.0-x64.zip",
     "os": "win",
     "rocm_version": "10.0",
-    "sdcpp_tag": "master-1173-5519d71",
-    "upstream_sha": "95bb623c301d6d7ececcc70c474bec8958afe36f",
-    "gfx_target": null,
-    "hardware_validated": false,
-    "run_id": "47103667816",
-    "run_attempt": "1"
+    "sdcpp_tag": "master-1195-711e3f3",
+    "upstream_sha": "f036d778c08c8dc7173adda072848cd89f22e47f",
+    "gfx_target": "gfx1151",
+    "hardware_validated": true,
+    "run_id": "47518168233",
+    "run_attempt": "1",
+    "runner_env": {
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine_name": "X2-LA03-S02-D08",
+      "python": "3.12.10",
+      "foreign_rocm_env_removed": {
+        "HIP_PATH": "C:\\ROCm\\10.1.0\\Lib\\site-packages\\_rocm_sdk_devel"
+      },
+      "gpu_drivers": [
+        {
+          "DriverDesc": "AMD Radeon(TM) 8060S Graphics",
+          "ProviderName": "Advanced Micro Devices, Inc.",
+          "DriverVersion": "32.0.32015.7029",
+          "DriverDate": "10-18-2026",
+          "RadeonSoftwareVersion": "26.10.1"
+        }
+      ],
+      "driver_hip_runtime_in_system32": [
+        "amdhip64_6.dll",
+        "amdhip64_7.dll"
+      ]
+    }
   },
-  "overall": "fail",
-  "promoted": false,
+  "overall": "pass",
+  "promoted": true,
   "counts": {
-    "pass": 9,
+    "pass": 15,
     "fail": 0,
     "warn": 0,
     "skip": 3,
-    "total": 12
+    "total": 18
   },
   "tiers": {
     "tier0": {
@@ -52,7 +73,7 @@
         },
         {
           "id": "T0.2",
-          "name": "HIP code present",
+          "name": "HIP backend present",
           "tier": "tier0",
           "status": "pass",
           "gating": true,
@@ -61,7 +82,7 @@
           "details": {
             "binary": "stable-diffusion.dll",
             "exists": true,
-            "bytes": 1203785728
+            "bytes": 1203841536
           }
         },
         {
@@ -70,11 +91,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 14735,
+          "duration_ms": 14812,
           "error": null,
           "details": {
             "binary": "stable-diffusion.dll",
-            "bytes_scanned": 1203785728,
+            "bytes_scanned": 1203841536,
             "bundle_magic_count": 155,
             "expected_count": 20,
             "present_count": 20,
@@ -166,7 +187,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 562,
+          "duration_ms": 327,
           "error": null,
           "details": {
             "binaries_scanned": 6,
@@ -206,11 +227,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1015,
+          "duration_ms": 1031,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 22368,
+            "help_bytes": 22775,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -224,9 +245,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "95bb623c301d6d7ececcc70c474bec8958afe36f",
-            "binary_version": "master-1173-95bb623",
-            "binary_commit": "95bb623"
+            "expected_upstream_sha": "f036d778c08c8dc7173adda072848cd89f22e47f",
+            "binary_version": "master-1195-f036d77",
+            "binary_commit": "f036d77"
           }
         },
         {
@@ -235,7 +256,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 609,
+          "duration_ms": 328,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -256,7 +277,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 327,
+          "duration_ms": 234,
           "error": null,
           "details": {
             "files": {
@@ -282,26 +303,192 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3502,
+          "duration_ms": 3517,
           "error": null,
           "details": {
             "entries": 8,
             "missing": [],
-            "bytes": 283894892,
-            "sha256": "724c09d9922061e49689390f681dbc852a8638b40f219451618f7cff56705f4d",
-            "expected_sha256": "724c09d9922061e49689390f681dbc852a8638b40f219451618f7cff56705f4d"
+            "bytes": 283999771,
+            "sha256": "2efab62a34f16ed108c2cb0d33a1b18cb078d828b76d474578971513257150f0",
+            "expected_sha256": "2efab62a34f16ed108c2cb0d33a1b18cb078d828b76d474578971513257150f0"
+          }
+        }
+      ]
+    },
+    "tier1": {
+      "status": "pass",
+      "tier_name": "GPU functional inference",
+      "counts": {
+        "pass": 6,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "total": 6
+      },
+      "tests": [
+        {
+          "id": "T1.1",
+          "name": "server boot",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": null,
+          "error": null,
+          "details": {
+            "port": 8233,
+            "args": [
+              "-v"
+            ],
+            "model": "sd_turbo-f16-q8_0.gguf"
+          }
+        },
+        {
+          "id": "T1.2",
+          "name": "GPU really did the work",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 0,
+          "error": null,
+          "details": {
+            "devices": [
+              {
+                "index": 0,
+                "name": "AMD Radeon(TM) 8060S Graphics",
+                "gfx": "gfx1151"
+              }
+            ],
+            "params_buffers": [
+              {
+                "mb": 345.99,
+                "memory": "VRAM",
+                "device": "ROCm0"
+              },
+              {
+                "mb": 1411.07,
+                "memory": "VRAM",
+                "device": "ROCm0"
+              },
+              {
+                "mb": 94.47,
+                "memory": "VRAM",
+                "device": "ROCm0"
+              }
+            ],
+            "compute_buffers": [
+              {
+                "graph": "clip",
+                "mb": 1.89,
+                "device": "ROCm0"
+              },
+              {
+                "graph": "unet",
+                "mb": 1.39,
+                "device": "ROCm0"
+              },
+              {
+                "graph": "unet",
+                "mb": 87.86,
+                "device": "ROCm0"
+              },
+              {
+                "graph": "vae",
+                "mb": 704.0,
+                "device": "ROCm0"
+              }
+            ],
+            "placement": {},
+            "params_buffer_count": 3,
+            "compute_buffer_count": 4
+          }
+        },
+        {
+          "id": "T1.3",
+          "name": "GPU target detected",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 0,
+          "error": null,
+          "details": {
+            "expected": "gfx1151",
+            "detected": [
+              "gfx1151"
+            ],
+            "device_names": [
+              "AMD Radeon(TM) 8060S Graphics"
+            ]
+          }
+        },
+        {
+          "id": "T1.4",
+          "name": "image well-formed",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 140,
+          "error": null,
+          "details": {
+            "bytes": 576133,
+            "width": 512,
+            "height": 512,
+            "channels": 3,
+            "pixel_mean": 89.8,
+            "pixel_stddev": 45.54,
+            "distinct_values": 253,
+            "request_seconds": 3.11,
+            "sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b"
+          }
+        },
+        {
+          "id": "T1.5",
+          "name": "deterministic output",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": false,
+          "duration_ms": 1359,
+          "error": null,
+          "details": {
+            "first_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
+            "second_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
+            "second_request_seconds": 1.34
+          }
+        },
+        {
+          "id": "T1.6",
+          "name": "ROCm loaded from the expected places",
+          "tier": "tier1",
+          "status": "pass",
+          "gating": true,
+          "duration_ms": 0,
+          "error": null,
+          "details": {
+            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-jmsczui4\\x",
+            "bundled_in_archive": [
+              "amd_comgr.dll",
+              "amdhip64_7.dll",
+              "rocm_kpack.dll"
+            ],
+            "modules_loaded": 55,
+            "rocm_libraries_loaded": [
+              "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\hipblas.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\libhipblaslt.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\origami.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocblas.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocsolver.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-jmsczui4\\x\\amd_comgr.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-jmsczui4\\x\\amdhip64_7.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-jmsczui4\\x\\rocm_kpack.dll"
+            ],
+            "loaded_from_unexpected_place": []
           }
         }
       ]
     }
   },
   "promotion": {
-    "blocked_by": [
-      "tier1 missing"
-    ],
-    "version_blocked_by": [
-      "ubuntu: tier1 missing"
-    ]
+    "blocked_by": [],
+    "version_blocked_by": []
   },
   "gfx": {
     "requested": [
@@ -349,6 +536,8 @@
       "gfx1201"
     ],
     "missing_from_binary": [],
-    "hardware_validated": []
+    "hardware_validated": [
+      "gfx1151"
+    ]
   }
 }
