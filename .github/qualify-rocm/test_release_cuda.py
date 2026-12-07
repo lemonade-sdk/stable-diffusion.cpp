@@ -93,9 +93,12 @@ class CudaReleaseTests(unittest.TestCase):
                     names.write_text("\n".join(sorted(complete - {missing})) + "\n", encoding="utf-8")
                     output.write_text("", encoding="utf-8")
                     with patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}), contextlib.redirect_stdout(io.StringIO()):
-                        check_release(argparse.Namespace(names_file=names), self.fams)
-                    self.assertEqual(output.read_text(encoding="utf-8"),
-                                     f"complete={'true' if missing is None else 'false'}\n")
+                        check_release(argparse.Namespace(names_file=names, assets_json=None,
+                                                     checksums_file=None, body_file=None), self.fams)
+                    outputs = dict(line.split("=", 1) for line in
+                                   output.read_text(encoding="utf-8").splitlines())
+                    self.assertEqual(outputs["complete"], "true" if missing is None else "false")
+                    self.assertEqual(outputs["rocm_complete"], "true")
 
     def test_release_notes_include_every_architecture_on_all_platforms(self):
         notes = render(TAG, REPO, sorted(self.assets, reverse=True), ROCM_VERSIONS, "test")
