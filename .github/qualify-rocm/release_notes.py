@@ -26,8 +26,10 @@ from release_assets import CUDA_ARCHS, cuda_assets
 
 # Oldest OS each package starts on, set by the runner image its build job uses.
 LINUX_X64_RUNS_ON = "Ubuntu 24.04 or newer"
-CUDA_X64_RUNS_ON = "Ubuntu 22.04 or newer"
-CUDA_ARM64_RUNS_ON = "Ubuntu 24.04 or newer"
+# Oldest driver for CUDA 13.x packages, through NVIDIA's minor-version compatibility.
+CUDA_DRIVER = "NVIDIA driver 580 or newer"
+CUDA_X64_RUNS_ON = f"Ubuntu 22.04 or newer, {CUDA_DRIVER}"
+CUDA_ARM64_RUNS_ON = f"Ubuntu 24.04 or newer, {CUDA_DRIVER}"
 # Every run's ROCm qualification results, including the versions a release does not hold.
 ROCM_DASHBOARD = "https://lemonade-sdk.github.io/rocm-readiness/"
 
@@ -93,7 +95,7 @@ def render(tag, repo, names, rocm_versions, summary):
         windows.append(f"- CUDA 12, all architectures: {link('download', win['cuda12'])}{runtime}")
     win_cuda = cuda("Windows x64")
     if win_cuda:
-        windows.append(f"- CUDA 13.2: {' | '.join(win_cuda)}")
+        windows.append(f"- CUDA 13.2 ({CUDA_DRIVER}): {' | '.join(win_cuda)}")
 
     missing = [f"- ROCm {v}.0: did not build, or did not pass the release checks. The "
                f"[ROCm qualification dashboard]({ROCM_DASHBOARD}) lists the failing checks."
@@ -123,11 +125,6 @@ def render(tag, repo, names, rocm_versions, summary):
                  f"separately: see [Using the ROCm builds](https://github.com/{repo}"
                  f"#using-the-rocm-builds). [Lemonade](https://github.com/lemonade-sdk/lemonade) "
                  f"installs it automatically.", ""]
-    if linux_cuda or arm_cuda or win_cuda:
-        body += ["CUDA 13.2 packages require a compatible NVIDIA driver (R595 or newer "
-                 "recommended; R580 or newer may work under CUDA 13.x "
-                 "[minor-version compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/"
-                 "minor-version-compatibility.html)).", ""]
     if missing:
         body += ["**Not in this release**", *missing]
     return "\n".join(body).rstrip() + "\n"

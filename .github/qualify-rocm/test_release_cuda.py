@@ -103,14 +103,16 @@ class CudaReleaseTests(unittest.TestCase):
     def test_release_notes_include_every_architecture_on_all_platforms(self):
         notes = render(TAG, REPO, sorted(self.assets, reverse=True), ROCM_VERSIONS, "test")
         cuda_lines = [line for line in notes.splitlines()
-                      if line.startswith("| CUDA 13.2 |") or line.startswith("- CUDA 13.2:")]
+                      if line.startswith("| CUDA 13.2 |") or line.startswith("- CUDA 13.2 (")]
         self.assertEqual(len(cuda_lines), 3)
         for index, line in enumerate(cuda_lines):
             self.assertEqual(re.findall(r"\[(sm_[^\]]+)\]", line), list(SMS))
             for sm in SMS:
                 self.assertIn(expected_cuda_assets(sm)[index], line)
+            self.assertIn("NVIDIA driver 580 or newer", line)
+        self.assertIn("| CUDA 13.2 | Ubuntu 22.04 or newer, NVIDIA driver 580 or newer |", cuda_lines[0])
+        self.assertIn("| CUDA 13.2 | Ubuntu 24.04 or newer, NVIDIA driver 580 or newer |", cuda_lines[1])
         self.assertIn("CUDA 12, all architectures", notes)
-        self.assertIn("R595", notes)
         self.assertNotIn("**Not in this release**", notes)
 
     def test_release_notes_report_absent_platforms_without_dead_links(self):

@@ -29,8 +29,8 @@ The rules live here, in one place, because two jobs need them:
                  rocm_complete, gaps (the incomplete families) and
                  rocm_archives (the ROCm archives the release holds).
 
-The CUDA build matrices are generated from CUDA_ARCHS below, so release
-completeness checks and the builds cannot drift apart.
+The CUDA build matrices are generated from CUDA_ARCHS below. The archive
+names are still written in build.yml: keep them in step with these lists.
 
 Usage:
     python3 release_assets.py check-dir --dir artifact --branch master \
@@ -51,8 +51,8 @@ NOTES_MARKER = "<details open>"
 # What the release job lists in checksums.txt.
 ARCHIVE_SUFFIXES = (".zip", ".tar.xz")
 
-# Blackwell needs the architecture-specific targets for FP4 tensor cores.
-# sm_all contains native device code for every supported SM, as in llama.cpp.
+# sm_120 and sm_121 use the architecture-specific targets for FP4 tensor cores.
+# sm_all has native code (no PTX) for each SM below, as in llama.cpp.
 CUDA_SINGLE_ARCHS = {
     "sm_75": "75",
     "sm_80": "80",
