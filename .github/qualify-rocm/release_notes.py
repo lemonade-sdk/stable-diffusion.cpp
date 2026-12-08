@@ -22,10 +22,14 @@ Usage:
 import argparse
 import re
 
+from release_assets import CUDA_ARCHS, cuda_assets
+
 # Oldest OS each package starts on, set by the runner image its build job uses.
 LINUX_X64_RUNS_ON = "Ubuntu 24.04 or newer"
-CUDA_X64_RUNS_ON = "Ubuntu 22.04 or newer"
-CUDA_ARM64_RUNS_ON = "Ubuntu 24.04 or newer"
+# Oldest driver for CUDA 13.x packages, through NVIDIA's minor-version compatibility.
+CUDA_DRIVER = "NVIDIA driver 580 or newer"
+CUDA_X64_RUNS_ON = f"Ubuntu 22.04 or newer, {CUDA_DRIVER}"
+CUDA_ARM64_RUNS_ON = f"Ubuntu 24.04 or newer, {CUDA_DRIVER}"
 # Every run's ROCm qualification results, including the versions a release does not hold.
 ROCM_DASHBOARD = "https://lemonade-sdk.github.io/rocm-readiness/"
 
@@ -40,10 +44,11 @@ def render(tag, repo, names, rocm_versions, summary):
     def first(pattern):
         return next((n for n in sorted(names) if re.fullmatch(pattern, n)), None)
 
-    def cuda(platform, suffix):
-        found = sorted(((int(m.group(1)), m.group(0)) for m in
-                        (re.fullmatch(rf"{p}-{platform}-cuda-sm_(\d+)-{suffix}", n) for n in names) if m))
-        return [link(f"sm_{sm}", name) for sm, name in found]
+    cuda_packages = {sm: cuda_assets(branch, short, sm) for sm in CUDA_ARCHS}
+
+    def cuda(platform):
+        return [link(sm, packages[platform]) for sm, packages in cuda_packages.items()
+                if packages[platform] in attached]
 
     rocm = {v: {"ubuntu": f"sd-{branch}-{short}-bin-Linux-Ubuntu-24.04-x86_64-rocm-{v}.0.zip",
                 "win": f"sd-{branch}-{short}-bin-win-rocm-{v}.0-x64.zip"} for v in rocm_versions}
@@ -65,10 +70,11 @@ def render(tag, repo, names, rocm_versions, summary):
     paired = {v: n for v, n in rocm.items() if n["ubuntu"] in attached and n["win"] in attached}
     linux_x64 += [[f"ROCm {v}.0", LINUX_X64_RUNS_ON, link("download", names_["ubuntu"])]
                   for v, names_ in paired.items()]
-    if cuda("ubuntu", r"x64\.tar\.xz"):
-        linux_x64.append(["CUDA", CUDA_X64_RUNS_ON, " ".join(cuda("ubuntu", r"x64\.tar\.xz"))])
-    linux_arm64 = ([["CUDA", CUDA_ARM64_RUNS_ON, " ".join(cuda("ubuntu", r"arm64\.tar\.xz"))]]
-                   if cuda("ubuntu", r"arm64\.tar\.xz") else [])
+    linux_cuda = cuda("Linux x64")
+    arm_cuda = cuda("Linux arm64")
+    if linux_cuda:
+        linux_x64.append(["CUDA 13.2", CUDA_X64_RUNS_ON, " ".join(linux_cuda)])
+    linux_arm64 = ([["CUDA 13.2", CUDA_ARM64_RUNS_ON, " ".join(arm_cuda)]] if arm_cuda else [])
 
     def table(title, rows):
         if not rows:
@@ -87,16 +93,18 @@ def render(tag, repo, names, rocm_versions, summary):
     if "cuda12" in win:
         runtime = f" (runtime: {link('cudart', win['cudart'])})" if "cudart" in win else ""
         windows.append(f"- CUDA 12, all architectures: {link('download', win['cuda12'])}{runtime}")
-    win_cuda = cuda("windows", r"x64\.zip")
+    win_cuda = cuda("Windows x64")
     if win_cuda:
-        windows.append(f"- CUDA: {' | '.join(win_cuda)}")
+        windows.append(f"- CUDA 13.2 ({CUDA_DRIVER}): {' | '.join(win_cuda)}")
 
     missing = [f"- ROCm {v}.0: did not build, or did not pass the release checks. The "
                f"[ROCm qualification dashboard]({ROCM_DASHBOARD}) lists the failing checks."
                for v in rocm if v not in paired]
-    if not any("-cuda-sm_" in n for n in names):
-        missing.append("- CUDA (per-architecture builds): at least one CUDA architecture failed "
-                       "to build, so no per-architecture CUDA builds are included.")
+    for sm, packages in cuda_packages.items():
+        absent = [platform for platform, name in packages.items() if name not in attached]
+        if absent:
+            where = "any platform" if len(absent) == len(packages) else ", ".join(absent)
+            missing.append(f"- CUDA {sm}: not published on {where}.")
     if not cpu_linux or "cpu" not in win:
         missing.append("- CPU: did not build.")
     if not vulkan_linux:

@@ -369,8 +369,9 @@ The layout and every field are described in [FEED.md](FEED.md).
 | `archive.py` | unpacks an archive the way a user's unzip would |
 | `report.py` | the fragment and record format every tier writes |
 | `aggregate.py` | merges fragments per archive and decides which ROCm versions ship |
-| `release_assets.py` | which assets make up each backend family; used to drop incomplete families and to skip what a release already holds |
+| `release_assets.py` | which assets make up each backend family, and the CUDA build matrix; used to drop incomplete families and to skip what a release already holds |
 | `release_notes.py` | renders the release notes from the attached assets |
+| `test_release_cuda.py` | CPU-only tests for the CUDA matrix, the CUDA families and the release notes; run on pull requests |
 | `publish_qualification.py` | writes the `qualification-data` feed |
 
 ## Out of scope
