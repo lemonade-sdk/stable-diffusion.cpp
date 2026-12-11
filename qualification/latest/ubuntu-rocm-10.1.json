@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-10T13:21:51Z",
+  "generated_at": "2026-12-11T14:56:59Z",
   "build": {
-    "build_id": "sd-master-870c7c4-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@48543227929",
-    "artifact": "sd-master-870c7c4-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
+    "build_id": "sd-master-adda9d4-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@48780135836",
+    "artifact": "sd-master-adda9d4-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.1",
-    "sdcpp_tag": "master-1218-870c7c4",
-    "upstream_sha": "1f843098c1f25f432846aa7e4fc11011b53ff51c",
+    "sdcpp_tag": "master-1221-adda9d4",
+    "upstream_sha": "9e2415c1b05ae79ca0edea86c9c443e50426aaa8",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "48543227929",
+    "run_id": "48780135836",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S01-D08",
+      "machine_name": "X2-LA03-S01-D01",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -27,25 +27,25 @@
       }
     }
   },
-  "overall": "pass",
-  "promoted": true,
+  "overall": "fail",
+  "promoted": false,
   "counts": {
-    "pass": 17,
+    "pass": 16,
     "fail": 0,
     "warn": 0,
     "skip": 1,
-    "total": 18
+    "total": 17
   },
   "tiers": {
     "tier0": {
       "status": "pass",
       "tier_name": "Static artifact verification",
       "counts": {
-        "pass": 11,
+        "pass": 10,
         "fail": 0,
         "warn": 0,
         "skip": 1,
-        "total": 12
+        "total": 11
       },
       "tests": [
         {
@@ -57,7 +57,7 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "entries": 39,
+            "entries": 41,
             "missing": [],
             "test_binaries_shipped": 0,
             "test_binaries": []
@@ -83,7 +83,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 24456,
+          "duration_ms": 18807,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
@@ -217,7 +217,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "binaries_scanned": 25,
@@ -236,7 +236,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "glibc_required": "2.38",
@@ -278,7 +278,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 1,
           "error": null,
           "details": {
             "leaked": {}
@@ -290,7 +290,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 123,
+          "duration_ms": 114,
           "error": null,
           "details": {
             "returncode": 0,
@@ -308,9 +308,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "1f843098c1f25f432846aa7e4fc11011b53ff51c",
-            "binary_version": "master-1218-1f84309",
-            "binary_commit": "1f84309"
+            "expected_upstream_sha": "9e2415c1b05ae79ca0edea86c9c443e50426aaa8",
+            "binary_version": "master-1221-9e2415c",
+            "binary_commit": "9e2415c"
           }
         },
         {
@@ -319,7 +319,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3,
+          "duration_ms": 2,
           "error": null,
           "details": {
             "rocm_dirs_searched": 7,
@@ -342,22 +342,6 @@
           "duration_ms": 0,
           "error": "this archive bundles no ROCm library",
           "details": {}
-        },
-        {
-          "id": "T0.12",
-          "name": "final archive integrity",
-          "tier": "tier0",
-          "status": "pass",
-          "gating": true,
-          "duration_ms": 4698,
-          "error": null,
-          "details": {
-            "entries": 39,
-            "missing": [],
-            "bytes": 307095959,
-            "sha256": "f38c60c11843b8b2bd6f304fb45e67b64877a732bbce9ebf80e9fe10eafa0121",
-            "expected_sha256": "f38c60c11843b8b2bd6f304fb45e67b64877a732bbce9ebf80e9fe10eafa0121"
-          }
         }
       ]
     },
@@ -482,7 +466,7 @@
             "pixel_mean": 89.72,
             "pixel_stddev": 45.62,
             "distinct_values": 253,
-            "request_seconds": 2.26,
+            "request_seconds": 2.07,
             "sha256": "3837650f577aa802646d4259ec00f29f6ca22560c53c634d933b4028e08836ef"
           }
         },
@@ -506,10 +490,10 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 6,
+          "duration_ms": 5,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-rjdtx0lj/x/build/bin",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-lv2tfs0r/x/build/bin",
             "bundled_in_archive": [],
             "modules_loaded": 47,
             "rocm_libraries_loaded": [
@@ -541,8 +525,12 @@
     }
   },
   "promotion": {
-    "blocked_by": [],
-    "version_blocked_by": []
+    "blocked_by": [
+      "T0.12 missing"
+    ],
+    "version_blocked_by": [
+      "win: no report"
+    ]
   },
   "gfx": {
     "requested": [
