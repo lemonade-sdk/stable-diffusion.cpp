@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "qualification_placeholder",
+  "generated_at": "2026-12-13T13:19:34Z",
+  "build": {
+    "build_id": "sd-master-adda9d4-bin-win-rocm-10.1.0-x64.zip@49107935072",
+    "artifact": "sd-master-adda9d4-bin-win-rocm-10.1.0-x64.zip",
+    "os": "win",
+    "rocm_version": "10.1",
+    "sdcpp_tag": "master-1239-adda9d4",
+    "upstream_sha": "786ac39b36526c7d1b880b4f5bb316d278dc7b75",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "49107935072",
+    "run_attempt": "1"
+  },
+  "overall": "fail",
+  "promoted": false,
+  "counts": {
+    "pass": 0,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "total": 0
+  },
+  "tiers": {},
+  "promotion": {
+    "blocked_by": [
+      "build failed"
+    ]
+  },
+  "build_result": "fail",
+  "gfx": {
+    "requested": [],
+    "present_in_binary": [],
+    "missing_from_binary": [],
+    "hardware_validated": []
+  }
+}
