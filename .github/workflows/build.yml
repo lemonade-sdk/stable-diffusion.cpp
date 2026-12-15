@@ -1,8 +1,9 @@
-name: CI
+name: Build and Release stable-diffusion.cpp
 
 on:
   schedule:
-    - cron: '0 12 * * *' # nightly at 4 AM PST
+    - cron: '0 2 * * *' # nightly at 2 AM Pacific
+      timezone: 'America/Los_Angeles'
   workflow_dispatch: # allows manual triggering
     inputs:
       create_release:
