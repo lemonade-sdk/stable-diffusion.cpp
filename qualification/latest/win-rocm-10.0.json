@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-18T12:57:13Z",
+  "generated_at": "2026-12-19T11:10:25Z",
   "build": {
-    "build_id": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip@50271774199",
+    "build_id": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip@50473815898",
     "artifact": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip",
     "os": "win",
     "rocm_version": "10.0",
-    "sdcpp_tag": "master-1257-183b051",
-    "upstream_sha": "9496c7b72441f32fc82c5628110cc4a408000b3e",
+    "sdcpp_tag": "master-1265-183b051",
+    "upstream_sha": "7138cbe990a5066eadf9fdfe76865cd031a4cb87",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "50271774199",
+    "run_id": "50473815898",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Windows-11-10.0.26200-SP0",
-      "machine_name": "X2-LA03-S05-D01",
+      "machine_name": "X2-LA03-S02-D06",
       "python": "3.12.10",
       "foreign_rocm_env_removed": {
         "HIP_PATH": "C:\\ROCm\\10.1.0\\Lib\\site-packages\\_rocm_sdk_devel"
@@ -82,7 +82,7 @@
           "details": {
             "binary": "stable-diffusion.dll",
             "exists": true,
-            "bytes": 1204770304
+            "bytes": 1205209088
           }
         },
         {
@@ -91,12 +91,12 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 14828,
+          "duration_ms": 14889,
           "error": null,
           "details": {
             "binary": "stable-diffusion.dll",
-            "bytes_scanned": 1204770304,
-            "bundle_magic_count": 155,
+            "bytes_scanned": 1205209088,
+            "bundle_magic_count": 156,
             "expected_count": 20,
             "present_count": 20,
             "expected": [
@@ -146,26 +146,26 @@
             "missing": [],
             "extra": [],
             "entries_per_target": {
-              "gfx1010": 155,
-              "gfx1011": 155,
-              "gfx1012": 155,
-              "gfx1030": 155,
-              "gfx1031": 155,
-              "gfx1032": 155,
-              "gfx1033": 155,
-              "gfx1034": 155,
-              "gfx1035": 155,
-              "gfx1036": 155,
-              "gfx1100": 155,
-              "gfx1101": 155,
-              "gfx1102": 155,
-              "gfx1103": 155,
-              "gfx1150": 155,
-              "gfx1151": 155,
-              "gfx1152": 155,
-              "gfx1153": 155,
-              "gfx1200": 155,
-              "gfx1201": 155
+              "gfx1010": 156,
+              "gfx1011": 156,
+              "gfx1012": 156,
+              "gfx1030": 156,
+              "gfx1031": 156,
+              "gfx1032": 156,
+              "gfx1033": 156,
+              "gfx1034": 156,
+              "gfx1035": 156,
+              "gfx1036": 156,
+              "gfx1100": 156,
+              "gfx1101": 156,
+              "gfx1102": 156,
+              "gfx1103": 156,
+              "gfx1150": 156,
+              "gfx1151": 156,
+              "gfx1152": 156,
+              "gfx1153": 156,
+              "gfx1200": 156,
+              "gfx1201": 156
             },
             "entry_count_uniform": true,
             "other_binaries": {}
@@ -187,7 +187,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 296,
+          "duration_ms": 297,
           "error": null,
           "details": {
             "binaries_scanned": 6,
@@ -227,11 +227,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1078,
+          "duration_ms": 1015,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 23724,
+            "help_bytes": 23915,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -245,9 +245,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "9496c7b72441f32fc82c5628110cc4a408000b3e",
-            "binary_version": "master-1257-9496c7b",
-            "binary_commit": "9496c7b"
+            "expected_upstream_sha": "7138cbe990a5066eadf9fdfe76865cd031a4cb87",
+            "binary_version": "master-1263-a4c03b6-2-g7138cbe",
+            "binary_commit": "7138cbe"
           }
         },
         {
@@ -256,7 +256,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 328,
+          "duration_ms": 342,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -303,14 +303,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3139,
+          "duration_ms": 3112,
           "error": null,
           "details": {
             "entries": 10,
             "missing": [],
-            "bytes": 284388647,
-            "sha256": "3a1af547a39d6c6fa4d6e42e994c793f453383610a8ad08011dab0bd600e7335",
-            "expected_sha256": "3a1af547a39d6c6fa4d6e42e994c793f453383610a8ad08011dab0bd600e7335"
+            "bytes": 284428790,
+            "sha256": "2551e9d6dc8a18f2f0fde294bbcf6e323fd1c6b7ed134a86a3a467645e7fd5c9",
+            "expected_sha256": "2551e9d6dc8a18f2f0fde294bbcf6e323fd1c6b7ed134a86a3a467645e7fd5c9"
           }
         }
       ]
@@ -426,7 +426,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 141,
+          "duration_ms": 140,
           "error": null,
           "details": {
             "bytes": 576133,
@@ -436,7 +436,7 @@
             "pixel_mean": 89.8,
             "pixel_stddev": 45.54,
             "distinct_values": 253,
-            "request_seconds": 2.78,
+            "request_seconds": 2.53,
             "sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b"
           }
         },
@@ -446,12 +446,12 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 1327,
+          "duration_ms": 1015,
           "error": null,
           "details": {
             "first_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
             "second_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
-            "second_request_seconds": 1.33
+            "second_request_seconds": 1.02
           }
         },
         {
@@ -460,10 +460,10 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 15,
+          "duration_ms": 16,
           "error": null,
           "details": {
-            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-cy6t6eiu\\x",
+            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-l1fgwojp\\x",
             "bundled_in_archive": [
               "amd_comgr.dll",
               "amdhip64_7.dll",
@@ -476,9 +476,9 @@
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\origami.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocblas.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocsolver.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-cy6t6eiu\\x\\amd_comgr.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-cy6t6eiu\\x\\amdhip64_7.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-cy6t6eiu\\x\\rocm_kpack.dll"
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-l1fgwojp\\x\\amd_comgr.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-l1fgwojp\\x\\amdhip64_7.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-l1fgwojp\\x\\rocm_kpack.dll"
             ],
             "loaded_from_unexpected_place": []
           }
