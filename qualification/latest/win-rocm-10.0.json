@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-23T11:04:04Z",
+  "generated_at": "2026-12-24T11:05:17Z",
   "build": {
-    "build_id": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip@51304284077",
+    "build_id": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip@51561191769",
     "artifact": "sd-master-183b051-bin-win-rocm-10.0.0-x64.zip",
     "os": "win",
     "rocm_version": "10.0",
-    "sdcpp_tag": "master-1288-183b051",
-    "upstream_sha": "addada676a2a1f23b49c69ad416185b72b74084d",
+    "sdcpp_tag": "master-1300-183b051",
+    "upstream_sha": "43c763e8e1ea88b6fa50a0fa32d420c58ae027ff",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "51304284077",
+    "run_id": "51561191769",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Windows-11-10.0.26200-SP0",
-      "machine_name": "X2-LA03-S02-D07",
+      "machine_name": "X2-LA03-S05-D02",
       "python": "3.12.10",
       "foreign_rocm_env_removed": {
         "HIP_PATH": "C:\\ROCm\\10.1.0\\Lib\\site-packages\\_rocm_sdk_devel"
@@ -82,7 +82,7 @@
           "details": {
             "binary": "stable-diffusion.dll",
             "exists": true,
-            "bytes": 1210350080
+            "bytes": 1210375168
           }
         },
         {
@@ -91,11 +91,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 11313,
+          "duration_ms": 18655,
           "error": null,
           "details": {
             "binary": "stable-diffusion.dll",
-            "bytes_scanned": 1210350080,
+            "bytes_scanned": 1210375168,
             "bundle_magic_count": 157,
             "expected_count": 20,
             "present_count": 20,
@@ -187,7 +187,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 343,
+          "duration_ms": 672,
           "error": null,
           "details": {
             "binaries_scanned": 6,
@@ -227,11 +227,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 1531,
+          "duration_ms": 812,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 23971,
+            "help_bytes": 24026,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -245,9 +245,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "addada676a2a1f23b49c69ad416185b72b74084d",
-            "binary_version": "master-1288-addada6",
-            "binary_commit": "addada6"
+            "expected_upstream_sha": "43c763e8e1ea88b6fa50a0fa32d420c58ae027ff",
+            "binary_version": "master-1300-43c763e",
+            "binary_commit": "43c763e"
           }
         },
         {
@@ -256,7 +256,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 358,
+          "duration_ms": 717,
           "error": null,
           "details": {
             "rocm_dirs_searched": 5,
@@ -277,7 +277,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 219,
+          "duration_ms": 360,
           "error": null,
           "details": {
             "files": {
@@ -303,14 +303,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 3558,
+          "duration_ms": 3485,
           "error": null,
           "details": {
             "entries": 10,
             "missing": [],
-            "bytes": 285557386,
-            "sha256": "7a16b72510490d469dbf20fc644c46032f3f3368a51c06a0c9d9b0a6f5625dfd",
-            "expected_sha256": "7a16b72510490d469dbf20fc644c46032f3f3368a51c06a0c9d9b0a6f5625dfd"
+            "bytes": 285560447,
+            "sha256": "3c37e0d043d3a338fd3ad0d641ad4722632408002c59ebc3799d21619780799a",
+            "expected_sha256": "3c37e0d043d3a338fd3ad0d641ad4722632408002c59ebc3799d21619780799a"
           }
         }
       ]
@@ -426,7 +426,7 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 141,
+          "duration_ms": 140,
           "error": null,
           "details": {
             "bytes": 576133,
@@ -436,7 +436,7 @@
             "pixel_mean": 89.8,
             "pixel_stddev": 45.54,
             "distinct_values": 253,
-            "request_seconds": 2.58,
+            "request_seconds": 2.56,
             "sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b"
           }
         },
@@ -446,12 +446,12 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 1062,
+          "duration_ms": 1047,
           "error": null,
           "details": {
             "first_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
             "second_sha256": "85e2ef451fab97811b449b4890c1d3472b50fb5ce90b2f30c1f5521cbe2a828b",
-            "second_request_seconds": 1.06
+            "second_request_seconds": 1.05
           }
         },
         {
@@ -460,10 +460,10 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 0,
+          "duration_ms": 15,
           "error": null,
           "details": {
-            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-_emns0pu\\x",
+            "archive_dir": "C:\\actions-runner-01\\_work\\_temp\\tier1-gg_hxu9h\\x",
             "bundled_in_archive": [
               "amd_comgr.dll",
               "amdhip64_7.dll",
@@ -476,9 +476,9 @@
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\origami.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocblas.dll",
               "C:\\actions-runner-01\\_work\\_temp\\rocm-qual\\rocm-10.0.0-gfx1151\\Lib\\site-packages\\_rocm_sdk_libraries\\bin\\rocsolver.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-_emns0pu\\x\\amd_comgr.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-_emns0pu\\x\\amdhip64_7.dll",
-              "C:\\actions-runner-01\\_work\\_temp\\tier1-_emns0pu\\x\\rocm_kpack.dll"
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-gg_hxu9h\\x\\amd_comgr.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-gg_hxu9h\\x\\amdhip64_7.dll",
+              "C:\\actions-runner-01\\_work\\_temp\\tier1-gg_hxu9h\\x\\rocm_kpack.dll"
             ],
             "loaded_from_unexpected_place": []
           }
