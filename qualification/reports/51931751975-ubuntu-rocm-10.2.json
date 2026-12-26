@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "qualification_placeholder",
+  "generated_at": "2026-12-26T15:59:16Z",
+  "build": {
+    "build_id": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip@51931751975",
+    "artifact": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.2.0.zip",
+    "os": "ubuntu",
+    "rocm_version": "10.2",
+    "sdcpp_tag": "master-1336-183b051",
+    "upstream_sha": "bebb0a4509292fc20014e7a8d1a980a65f442a07",
+    "gfx_target": null,
+    "hardware_validated": false,
+    "run_id": "51931751975",
+    "run_attempt": "1"
+  },
+  "overall": "fail",
+  "promoted": false,
+  "counts": {
+    "pass": 0,
+    "fail": 0,
+    "warn": 0,
+    "skip": 0,
+    "total": 0
+  },
+  "tiers": {},
+  "promotion": {
+    "blocked_by": [
+      "build failed"
+    ]
+  },
+  "build_result": "fail",
+  "gfx": {
+    "requested": [],
+    "present_in_binary": [],
+    "missing_from_binary": [],
+    "hardware_validated": []
+  }
+}
