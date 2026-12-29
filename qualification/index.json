@@ -3,14 +3,14 @@
   "repo": "lemonade-sdk/stable-diffusion.cpp",
   "updated_at": "2026-12-28T11:01:21Z",
   "last_check": {
-    "status": "built",
+    "status": "unchanged",
     "tag": "master-1352-183b051",
     "upstream_sha": "400a53052b71177602590abfb33f8a39829d7d0a",
-    "run_id": "52271529607",
+    "run_id": "52496629957",
     "run_attempt": 1,
-    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/52271529607",
+    "run_url": "https://github.com/lemonade-sdk/stable-diffusion.cpp/actions/runs/52496629957",
     "event": "schedule",
-    "checked_at": "2026-12-28T11:04:35Z"
+    "checked_at": "2026-12-29T11:20:31Z"
   },
   "builds": [
     {
