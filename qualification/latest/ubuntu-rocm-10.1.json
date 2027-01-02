@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-28T11:01:21Z",
+  "generated_at": "2027-01-02T11:22:02Z",
   "build": {
-    "build_id": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@52271529607",
+    "build_id": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip@53281742369",
     "artifact": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.1",
-    "sdcpp_tag": "master-1352-183b051",
-    "upstream_sha": "400a53052b71177602590abfb33f8a39829d7d0a",
+    "sdcpp_tag": "master-1359-183b051",
+    "upstream_sha": "46b35a91792ea73ba31313020ab2fbc63a20a4f9",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "52271529607",
+    "run_id": "53281742369",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S01-D03",
+      "machine_name": "X2-LA03-S01-D04",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -83,7 +83,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 27926,
+          "duration_ms": 25319,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
@@ -178,7 +178,7 @@
                 "missing": [],
                 "extra": [],
                 "entry_count_uniform": true,
-                "bundle_magic_count": 23
+                "bundle_magic_count": 27
               }
             }
           }
@@ -285,11 +285,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 111,
+          "duration_ms": 113,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 24314,
+            "help_bytes": 24325,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -303,9 +303,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "400a53052b71177602590abfb33f8a39829d7d0a",
-            "binary_version": "master-1352-400a530",
-            "binary_commit": "400a5305"
+            "expected_upstream_sha": "46b35a91792ea73ba31313020ab2fbc63a20a4f9",
+            "binary_version": "master-1352-400a530-7-g46b35a9",
+            "binary_commit": "46b35a91"
           }
         },
         {
@@ -344,14 +344,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4464,
+          "duration_ms": 3872,
           "error": null,
           "details": {
             "entries": 28,
             "missing": [],
-            "bytes": 361266763,
-            "sha256": "c04e27c2d1695b72197ae36c632b9e53faebf4621efcdb603576f3bbe35d6cb8",
-            "expected_sha256": "c04e27c2d1695b72197ae36c632b9e53faebf4621efcdb603576f3bbe35d6cb8"
+            "bytes": 364112181,
+            "sha256": "da8e355292525da01d49f745a1decf71e6c9c10ed92deb13f49854a3e27723ba",
+            "expected_sha256": "da8e355292525da01d49f745a1decf71e6c9c10ed92deb13f49854a3e27723ba"
           }
         }
       ]
@@ -419,7 +419,7 @@
             "compute_buffers": [
               {
                 "graph": "clip",
-                "mb": 1.89,
+                "mb": 2.43,
                 "device": "ROCm0"
               },
               {
@@ -429,12 +429,12 @@
               },
               {
                 "graph": "unet",
-                "mb": 90.36,
+                "mb": 99.78,
                 "device": "ROCm0"
               },
               {
                 "graph": "vae",
-                "mb": 640.0,
+                "mb": 801.63,
                 "device": "ROCm0"
               }
             ],
@@ -467,18 +467,18 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 151,
+          "duration_ms": 141,
           "error": null,
           "details": {
-            "bytes": 576793,
+            "bytes": 576426,
             "width": 512,
             "height": 512,
             "channels": 3,
-            "pixel_mean": 89.88,
-            "pixel_stddev": 45.57,
+            "pixel_mean": 89.79,
+            "pixel_stddev": 45.81,
             "distinct_values": 253,
-            "request_seconds": 2.0,
-            "sha256": "f3241cfc1ecb392a788b6bfda86c93c2a418d40fc77fc31999ef3d59cca8ab60"
+            "request_seconds": 1.73,
+            "sha256": "e8c7e3a9e3c20a9bc709cbc7d51871499a8cbdc0ee670300e12229d4c77e3a44"
           }
         },
         {
@@ -487,12 +487,12 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 948,
+          "duration_ms": 694,
           "error": null,
           "details": {
-            "first_sha256": "f3241cfc1ecb392a788b6bfda86c93c2a418d40fc77fc31999ef3d59cca8ab60",
-            "second_sha256": "f3241cfc1ecb392a788b6bfda86c93c2a418d40fc77fc31999ef3d59cca8ab60",
-            "second_request_seconds": 0.95
+            "first_sha256": "e8c7e3a9e3c20a9bc709cbc7d51871499a8cbdc0ee670300e12229d4c77e3a44",
+            "second_sha256": "e8c7e3a9e3c20a9bc709cbc7d51871499a8cbdc0ee670300e12229d4c77e3a44",
+            "second_request_seconds": 0.69
           }
         },
         {
@@ -501,10 +501,10 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 5,
+          "duration_ms": 6,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-ocfnbv3t/x/build/bin",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-l3ott3or/x/build/bin",
             "bundled_in_archive": [],
             "modules_loaded": 42,
             "rocm_libraries_loaded": [

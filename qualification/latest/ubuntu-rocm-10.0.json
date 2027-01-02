@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "kind": "qualification_record",
-  "generated_at": "2026-12-28T11:01:21Z",
+  "generated_at": "2027-01-02T11:22:02Z",
   "build": {
-    "build_id": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.0.0.zip@52271529607",
+    "build_id": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.0.0.zip@53281742369",
     "artifact": "sd-master-183b051-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.0.0.zip",
     "os": "ubuntu",
     "rocm_version": "10.0",
-    "sdcpp_tag": "master-1352-183b051",
-    "upstream_sha": "400a53052b71177602590abfb33f8a39829d7d0a",
+    "sdcpp_tag": "master-1359-183b051",
+    "upstream_sha": "46b35a91792ea73ba31313020ab2fbc63a20a4f9",
     "gfx_target": "gfx1151",
     "hardware_validated": true,
-    "run_id": "52271529607",
+    "run_id": "53281742369",
     "run_attempt": "1",
     "runner_env": {
       "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
-      "machine_name": "X2-LA03-S01-D08",
+      "machine_name": "X2-LA03-S04-D03",
       "python": "3.12.16",
       "foreign_rocm_env_removed": {},
       "kernel": "7.0.0-43-generic",
@@ -83,7 +83,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 32397,
+          "duration_ms": 24979,
           "error": null,
           "details": {
             "binary": "libggml-hip.so",
@@ -178,7 +178,7 @@
                 "missing": [],
                 "extra": [],
                 "entry_count_uniform": true,
-                "bundle_magic_count": 23
+                "bundle_magic_count": 27
               }
             }
           }
@@ -273,7 +273,7 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 2,
+          "duration_ms": 1,
           "error": null,
           "details": {
             "leaked": {}
@@ -285,11 +285,11 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 114,
+          "duration_ms": 106,
           "error": null,
           "details": {
             "returncode": 0,
-            "help_bytes": 24314,
+            "help_bytes": 24325,
             "flags_checked": 7,
             "flags_missing": []
           }
@@ -303,9 +303,9 @@
           "duration_ms": 0,
           "error": null,
           "details": {
-            "expected_upstream_sha": "400a53052b71177602590abfb33f8a39829d7d0a",
-            "binary_version": "master-1352-400a530",
-            "binary_commit": "400a5305"
+            "expected_upstream_sha": "46b35a91792ea73ba31313020ab2fbc63a20a4f9",
+            "binary_version": "master-1352-400a530-7-g46b35a9",
+            "binary_commit": "46b35a91"
           }
         },
         {
@@ -344,14 +344,14 @@
           "tier": "tier0",
           "status": "pass",
           "gating": true,
-          "duration_ms": 4443,
+          "duration_ms": 3804,
           "error": null,
           "details": {
             "entries": 28,
             "missing": [],
-            "bytes": 355038186,
-            "sha256": "db0642d5045069293fc43e527525557a13bfa0030a0b35ec77546544e92d4994",
-            "expected_sha256": "db0642d5045069293fc43e527525557a13bfa0030a0b35ec77546544e92d4994"
+            "bytes": 357899430,
+            "sha256": "b79feace8c3ca5f97ab812640a173875aec5377bbe845977806c98a1679401f0",
+            "expected_sha256": "b79feace8c3ca5f97ab812640a173875aec5377bbe845977806c98a1679401f0"
           }
         }
       ]
@@ -419,7 +419,7 @@
             "compute_buffers": [
               {
                 "graph": "clip",
-                "mb": 1.89,
+                "mb": 2.43,
                 "device": "ROCm0"
               },
               {
@@ -429,12 +429,12 @@
               },
               {
                 "graph": "unet",
-                "mb": 90.36,
+                "mb": 99.78,
                 "device": "ROCm0"
               },
               {
                 "graph": "vae",
-                "mb": 640.0,
+                "mb": 801.63,
                 "device": "ROCm0"
               }
             ],
@@ -467,18 +467,18 @@
           "tier": "tier1",
           "status": "pass",
           "gating": true,
-          "duration_ms": 155,
+          "duration_ms": 144,
           "error": null,
           "details": {
-            "bytes": 576469,
+            "bytes": 576289,
             "width": 512,
             "height": 512,
             "channels": 3,
-            "pixel_mean": 89.91,
-            "pixel_stddev": 45.59,
-            "distinct_values": 253,
-            "request_seconds": 1.96,
-            "sha256": "70116d99b3542b320778090be35449d75cca378787daaace038b27635d4040b0"
+            "pixel_mean": 89.85,
+            "pixel_stddev": 45.84,
+            "distinct_values": 254,
+            "request_seconds": 1.8,
+            "sha256": "d3c67737a4d3e32299e16285132423870ef7a54f3a1106088326bd5cbf3db194"
           }
         },
         {
@@ -487,12 +487,12 @@
           "tier": "tier1",
           "status": "pass",
           "gating": false,
-          "duration_ms": 950,
+          "duration_ms": 639,
           "error": null,
           "details": {
-            "first_sha256": "70116d99b3542b320778090be35449d75cca378787daaace038b27635d4040b0",
-            "second_sha256": "70116d99b3542b320778090be35449d75cca378787daaace038b27635d4040b0",
-            "second_request_seconds": 0.95
+            "first_sha256": "d3c67737a4d3e32299e16285132423870ef7a54f3a1106088326bd5cbf3db194",
+            "second_sha256": "d3c67737a4d3e32299e16285132423870ef7a54f3a1106088326bd5cbf3db194",
+            "second_request_seconds": 0.64
           }
         },
         {
@@ -504,7 +504,7 @@
           "duration_ms": 5,
           "error": null,
           "details": {
-            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-qbbzci9g/x/build/bin",
+            "archive_dir": "/mnt/scratch/actions-runner-01/_work/_temp/tier1-n_8z32ol/x/build/bin",
             "bundled_in_archive": [],
             "modules_loaded": 41,
             "rocm_libraries_loaded": [
